@@ -1,66 +1,83 @@
 # Phân chia công việc nhóm PantryPal AI MVP
 
-Backlog này giả định nhóm có 3 thành viên. Thay `TV1`, `TV2`, `TV3` bằng tên và GitHub username thực tế sau khi mời collaborator.
+Backlog chính thức được quản lý bằng [GitHub Issues](https://github.com/tridung13205-it/PantryPalAI-MVP/issues) và 4 milestone. Tài liệu này giúp nhóm nhìn nhanh ownership và dependency.
 
-## 1. Vai trò chính
+## 1. Vai trò
 
-| Thành viên | Vai trò chính | Trách nhiệm |
+| Thành viên | Ownership chính |
+|---|---|
+| TV1 | SQLite, repository, lịch sử, yêu thích, offline recommendation, data tests |
+| TV2 | FastAPI, Firebase verification, PostgreSQL quota, Gemini, staging |
+| TV3 | Android UI, Firebase client, Retrofit, camera, CI và tài liệu phát hành |
+
+Thay `TV1`, `TV2`, `TV3` bằng tên và GitHub username sau khi các thành viên chấp nhận lời mời vào repository.
+
+## 2. Backlog chính thức
+
+### M1 — Foundation and Offline Core
+
+| Issue | Owner | Phụ thuộc |
 |---|---|---|
-| TV1 | Android/UI | Điều hướng, màn hình, camera/photo picker, Retrofit, trạng thái UI |
-| TV2 | Backend/AI | FastAPI, Firebase token, quota, Gemini adapter, deploy |
-| TV3 | Data/Offline/QA | SQLite, lịch sử/yêu thích, ranking offline, test và bằng chứng demo |
+| [#1 — Khởi tạo monorepo Android và FastAPI](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/1) | TV3 | — |
+| [#2 — Chốt API v1 và contract fixtures](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/2) | TV2 | #1 |
+| [#3 — Tạo schema SQLite 7 bảng và migration](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/3) | TV1 | #1 |
+| [#4 — Lưu lịch sử AI bằng transaction](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/4) | TV1 | #2, #3 |
+| [#5 — Xây dựng OfflineRecommendationEngine](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/5) | TV1 | #3, #4 |
+| [#6 — Thiết lập CI và bảo vệ nhánh main](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/6) | TV3 | #1 |
 
-Vai trò là ownership chính, không phải làm việc tách biệt. Contract API cần TV1 và TV2 duyệt; schema và offline cần TV1 và TV3 duyệt.
+### M2 — Secure Backend and Live Text AI
 
-## 2. Milestone và task
+| Issue | Owner | Phụ thuộc |
+|---|---|---|
+| [#7 — Tích hợp Firebase Auth trên Android](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/7) | TV3 | #1 |
+| [#8 — Bảo vệ FastAPI bằng Firebase token](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/8) | TV2 | #2 |
+| [#9 — Cài quota và idempotency PostgreSQL](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/9) | TV2 | #8 |
+| [#10 — Tích hợp Gemini gợi ý món ăn](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/10) | TV2 | #2, #8, #9 |
+| [#11 — Hoàn thiện luồng nhập tay online](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/11) | TV3 | #4, #7, #8, #10 |
 
-### M1 — Foundation
+### M3 — Offline UI, Image and Quality
 
-| ID | Task | Owner | Phụ thuộc | Definition of Done |
-|---|---|---|---|---|
-| T01 | Khởi tạo Android/backend, cấu hình debug và CI | TV1 + TV2 | — | Clone mới build/test được; không có secret trong Git |
-| T02 | Chốt API v1, DTO và fake provider | TV2, review TV1 | T01 | Ví dụ request/response và lỗi có contract test |
-| T03 | Tạo SQLite schema 7 bảng và migration test | TV3 | T01 | CRUD, FK, cascade/retention đúng tài liệu |
-| T04 | Firebase Auth và vòng đời phiên đăng nhập | TV1, review TV2 | T01 | Đăng ký/đăng nhập/đăng xuất/quên mật khẩu; token được refresh |
+| Issue | Owner | Phụ thuộc |
+|---|---|---|
+| [#12 — History, Favorites và Offline UI](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/12) | TV1 + TV3 | #5, #11 |
+| [#13 — AI nhận diện nguyên liệu từ ảnh](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/13) | TV2 | #8, #9, #10 |
+| [#14 — Camera, Photo Picker và luồng ảnh](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/14) | TV3 | #11, #13 |
+| [#15 — Chạy ma trận kiểm thử MVP](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/15) | TV1 điều phối | #12, #14 |
 
-### M2 — Online AI flow
+### M4 — Staging, Delivery and Submission
 
-| ID | Task | Owner | Phụ thuộc | Definition of Done |
-|---|---|---|---|---|
-| T05 | Xác thực token, quota và idempotency ở backend | TV2 | T02, T04 | Thiếu/sai token → 401; hết quota → 429; retry không trừ lượt hai lần |
-| T06 | Gemini adapter và validation JSON | TV2 | T02, T05 | Key chỉ ở server; timeout/lỗi upstream được chuẩn hóa; response sai schema bị từ chối |
-| T07 | Luồng nhập tay → xác nhận → gợi ý → chi tiết | TV1 | T02, T04, T06 | Luồng thật chạy end-to-end; loading/error/retry rõ ràng |
-| T08 | Camera/photo picker, nén và upload ảnh | TV1 | T05, T06 | Quyền đúng phiên bản Android; ảnh quá lớn bị chặn; không log dữ liệu ảnh |
+| Issue | Owner | Phụ thuộc |
+|---|---|---|
+| [#16 — Tự động triển khai backend staging](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/16) | TV2 | #10, #13, #15 |
+| [#17 — Đóng gói APK và tài liệu đồ án](https://github.com/tridung13205-it/PantryPalAI-MVP/issues/17) | TV3 điều phối | #15, #16 |
 
-### M3 — Offline và dữ liệu cục bộ
-
-| ID | Task | Owner | Phụ thuộc | Definition of Done |
-|---|---|---|---|---|
-| T09 | Tự lưu lịch sử và snapshot sau AI thành công | TV3 | T03, T07 | Transaction an toàn, tách dữ liệu theo UID, không tạo bản ghi nửa chừng |
-| T10 | Thuật toán xếp hạng gợi ý offline | TV3 | T03, T09 | Kết quả xác định, có unit test, hiển thị nguồn `LOCAL_HISTORY` |
-| T11 | Màn hình lịch sử, yêu thích và tìm kiếm offline | TV1 + TV3 | T09, T10 | Tắt mạng vẫn xem/tìm/lưu-bỏ lưu; hai tài khoản không thấy dữ liệu nhau |
-
-### M4 — Beta và bảo vệ đồ án
-
-| ID | Task | Owner | Phụ thuộc | Definition of Done |
-|---|---|---|---|---|
-| T12 | Hoàn thiện UI state, lifecycle và accessibility | TV1 | T07, T08, T11 | Xoay màn hình không gọi AI lại; empty/error states; TalkBack cơ bản |
-| T13 | Deploy staging, log an toàn và cấu hình production | TV2 | T05, T06 | API HTTPS công khai; health check; restart không mất quota; không lộ secret |
-| T14 | QA regression, APK beta và bằng chứng demo | TV3, cả nhóm hỗ trợ | T12, T13 | Test report, APK, video online/offline, slide và tài liệu khớp sản phẩm |
-
-## 3. Thứ tự dependency
+## 3. Thứ tự triển khai
 
 ```text
-T01 ─┬─> T02 ─> T05 ─> T06 ─┬─> T07 ─┬─> T09 ─> T10 ─> T11 ─> T12 ─> T14
-     ├─> T03 ────────────────┘        └─> T08 ────────────────┘
-     └─> T04 ─> T05/T07                    T13 ───────────────> T14
+#1 Monorepo
+ ├─> #2 API contract ─> #8 Auth backend ─> #9 Quota ─> #10 Gemini
+ ├─> #3 SQLite ─> #4 Transaction ─> #5 Offline engine
+ ├─> #6 CI/main protection
+ └─> #7 Firebase Android
+
+#4 + #7 + #8 + #10 ─> #11 Online text flow
+#5 + #11 ─> #12 Offline UI
+#10 ─> #13 Image AI ─> #14 Camera flow
+#12 + #14 ─> #15 QA ─> #16 Staging ─> #17 Release
 ```
 
-## 4. Nhịp làm việc đề xuất
+## 4. Cách nhận task
 
-- Tuần 1: T01–T04.
-- Tuần 2: T05–T08, ưu tiên luồng nhập tay trước camera.
-- Tuần 3: T09–T11 và kiểm thử offline.
-- Tuần 4: T12–T14, deploy, regression và hoàn thiện báo cáo/slide.
+1. Mỗi người chỉ nhận tối đa một Issue ở trạng thái đang làm.
+2. Tự gán Assignee và ghi comment `Bắt đầu: ngày ...`.
+3. Tạo branch từ `main`: `feat/issue-05-offline-engine`.
+4. Mỗi Pull Request giải quyết một Issue và ghi `Closes #5`.
+5. PR phải có kết quả test; thay đổi UI phải có ảnh hoặc video.
+6. Chỉ merge khi CI thành công và có ít nhất một người khác review.
 
-Mỗi ngày cập nhật issue bằng ba dòng: `Đã làm`, `Sẽ làm`, `Đang bị chặn`. Không chuyển sang task phụ thuộc khi task nền chưa đạt Definition of Done.
+## 5. Sprint đầu tiên
+
+- TV3 nhận #1: tạo Android/FastAPI skeleton.
+- Khi #1 có cấu trúc ổn định, TV1 nhận #3 và TV2 nhận #2 để làm song song.
+- TV3 tiếp tục #6 sau khi lệnh build/test thật đã tồn tại.
+- Không bắt đầu tích hợp Gemini hoặc camera trước khi API contract và luồng nhập tay ổn định.
