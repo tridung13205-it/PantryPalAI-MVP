@@ -2,7 +2,7 @@
 
 Ứng dụng Android gợi ý món ăn từ nguyên liệu người dùng nhập hoặc chụp ảnh. Hệ thống dùng AI qua backend, lưu lịch sử và có thể gợi ý lại từ các công thức cũ khi mất Internet.
 
-> Trạng thái hiện tại: đã hoàn thành đặc tả kiến trúc và backlog. Chưa có mã ứng dụng production.
+> Trạng thái hiện tại: đã có skeleton Android và FastAPI cho Issue #1. Các chức năng Firebase, AI, SQLite và offline sẽ được triển khai ở những Issue tiếp theo.
 
 ## Phạm vi MVP
 
@@ -22,7 +22,7 @@
 5. [Gợi ý offline từ lịch sử](docs/OFFLINE_RECOMMENDATIONS.md)
 6. [Phân chia công việc nhóm](docs/TEAM_TASKS.md)
 
-## Cấu trúc dự kiến
+## Cấu trúc repository
 
 ```text
 PantryPalAI_MVP/
@@ -34,7 +34,40 @@ PantryPalAI_MVP/
 └─ README.md
 ```
 
-Hai thư mục `android/` và `backend/` sẽ được tạo ở milestone Foundation để tránh đưa mã khung chưa được kiểm chứng vào nhánh `main`.
+## Chạy Android skeleton
+
+Yêu cầu Java 17 và Android SDK 37. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
+
+```powershell
+cd android
+.\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+APK debug được tạo tại `android/app/build/outputs/apk/debug/`.
+
+## Chạy backend skeleton
+
+Yêu cầu Python 3.11.
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements.lock
+Copy-Item .env.example .env
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+```
+
+Kiểm tra:
+
+- `GET http://127.0.0.1:8000/healthz`
+- Swagger ở `http://127.0.0.1:8000/docs` trong môi trường không phải production.
+
+Chạy kiểm thử backend:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m pytest -q
+```
 
 ## Cách làm việc
 
