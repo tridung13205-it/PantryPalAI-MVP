@@ -1,0 +1,39 @@
+name: Tính năng
+description: Task triển khai một phần của MVP
+title: "[Feature] "
+labels: ["type: feature"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Mục tiêu
+      description: Kết quả người dùng hoặc hệ thống cần đạt được.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Phạm vi
+      description: Nêu rõ phần làm và phần không làm.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Phụ thuộc
+      description: Issue hoặc contract phải hoàn thành trước.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Mỗi dòng là một điều kiện có thể kiểm tra.
+      placeholder: "- [ ] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: Cách kiểm thử
+      description: Unit, integration, UI hoặc thao tác thủ công cần chạy.
+    validations:
+      required: true
