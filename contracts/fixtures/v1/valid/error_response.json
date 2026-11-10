@@ -1,0 +1,9 @@
+{
+  "request_id": "3951d2fc-14bf-4c30-8a24-68fb0e14d0ee",
+  "error": {
+    "code": "QUOTA_EXCEEDED",
+    "message": "Bạn đã dùng hết lượt hôm nay.",
+    "retryable": false,
+    "retry_after_seconds": 3600
+  }
+}

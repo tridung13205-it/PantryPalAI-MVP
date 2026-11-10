@@ -1,0 +1,32 @@
+{
+  "request_id": "3951d2fc-14bf-4c30-8a24-68fb0e14d0ee",
+  "source": "AI_GENERATED",
+  "generated_at": "2026-11-09T03:00:00Z",
+  "recipes": [
+    {
+      "recipe_id": "c3c0948a-986b-48a4-983f-d6d7d1dca6a2",
+      "title": "Trứng luộc",
+      "cook_time_minutes": 10,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Trứng",
+          "name_key": "trứng",
+          "quantity_text": "2",
+          "unit": "quả",
+          "availability": "AVAILABLE"
+        }
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "instruction": "Đun nước."
+        },
+        {
+          "step_number": 3,
+          "instruction": "Luộc trứng chín hoàn toàn."
+        }
+      ]
+    }
+  ]
+}

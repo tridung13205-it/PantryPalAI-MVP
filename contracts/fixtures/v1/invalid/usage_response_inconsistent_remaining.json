@@ -1,0 +1,9 @@
+{
+  "request_id": "3951d2fc-14bf-4c30-8a24-68fb0e14d0ee",
+  "daily_limit_units": 20,
+  "used_units": 3,
+  "remaining_units": 18,
+  "recognition_cost_units": 2,
+  "suggestion_cost_units": 1,
+  "resets_at": "2026-11-10T00:00:00Z"
+}
