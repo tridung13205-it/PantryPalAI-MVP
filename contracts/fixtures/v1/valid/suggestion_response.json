@@ -1,0 +1,46 @@
+{
+  "request_id": "3951d2fc-14bf-4c30-8a24-68fb0e14d0ee",
+  "source": "AI_GENERATED",
+  "generated_at": "2026-11-09T03:00:00Z",
+  "recipes": [
+    {
+      "recipe_id": "c3c0948a-986b-48a4-983f-d6d7d1dca6a2",
+      "title": "Trứng xào cà chua",
+      "cook_time_minutes": 15,
+      "servings": 2,
+      "ingredients": [
+        {
+          "name": "Trứng",
+          "name_key": "trứng",
+          "quantity_text": "3",
+          "unit": "quả",
+          "availability": "AVAILABLE"
+        },
+        {
+          "name": "Cà chua",
+          "name_key": "cà chua",
+          "quantity_text": "2",
+          "unit": "quả",
+          "availability": "AVAILABLE"
+        },
+        {
+          "name": "Dầu ăn",
+          "name_key": "dầu ăn",
+          "quantity_text": "1",
+          "unit": "thìa canh",
+          "availability": "MISSING"
+        }
+      ],
+      "steps": [
+        {
+          "step_number": 1,
+          "instruction": "Rửa cà chua rồi cắt nhỏ, đập trứng vào bát và đánh đều."
+        },
+        {
+          "step_number": 2,
+          "instruction": "Làm nóng dầu, xào cà chua cho mềm rồi cho trứng vào, đảo tới khi trứng chín hoàn toàn."
+        }
+      ]
+    }
+  ]
+}

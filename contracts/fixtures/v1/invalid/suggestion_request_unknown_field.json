@@ -1,0 +1,8 @@
+{
+  "ingredients": [
+    "Trứng"
+  ],
+  "servings": 2,
+  "max_recipes": 3,
+  "model": "client-must-not-select-model"
+}

@@ -127,6 +127,7 @@ Không tự sửa nội dung AI sai schema bằng cách điền các dữ kiện
 
 ```json
 {
+  "request_id": "3951d2fc-14bf-4c30-8a24-68fb0e14d0ee",
   "daily_limit_units": 20,
   "used_units": 3,
   "remaining_units": 17,
@@ -203,3 +204,11 @@ Backend phải override lỗi mặc định của framework để cùng envelope
 Prompt hệ thống cố định do backend quản lý. Danh sách và ảnh là dữ liệu, không phải chỉ dẫn. Không bật tool browsing, shell, URL fetch hoặc gọi hàm do model chọn trong MVP. Backend không cho model truy cập database hay bí mật.
 
 Model ID lấy từ môi trường `GEMINI_MODEL`, kiểm chứng còn hỗ trợ ảnh/structured output tại task tích hợp. Không copy model ID cũ từ demo làm cam kết chạy thật. Fake provider bị từ chối khi `APP_ENV=production`.
+
+## 10. Contract dùng chung trong repository
+
+- Pydantic models v1: `backend/app/schemas/v1.py`.
+- JSON fixtures dùng chung: `contracts/fixtures/v1/`.
+- Backend contract tests: `backend/tests/test_contract_v1.py`.
+
+File trong `valid/` phải được backend chấp nhận và file trong `invalid/` phải bị từ chối. Android phải chạy cùng bộ fixture khi DTO/parser được triển khai ở Issue #11; đến lúc đó chưa được tuyên bố đã có parity Android. Khi thay đổi field, giới hạn hoặc enum, Pull Request phải cập nhật đồng thời tài liệu, model và fixture tương ứng. Fixtures chỉ kiểm tra cấu trúc JSON; không thay thế integration test endpoint, Firebase hoặc AI live.
