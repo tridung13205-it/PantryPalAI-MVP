@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">PantryPal AI</string>
+    <string name="home_title">PantryPal AI</string>
+    <string name="skeleton_status">Khung ứng dụng đã sẵn sàng.</string>
+</resources>
