@@ -36,7 +36,7 @@ PantryPalAI_MVP/
 
 ## Chạy Android skeleton
 
-Yêu cầu Java 17 và Android SDK 37. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
+Yêu cầu Java 17 và Android SDK 36. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
 
 ```powershell
 cd android
