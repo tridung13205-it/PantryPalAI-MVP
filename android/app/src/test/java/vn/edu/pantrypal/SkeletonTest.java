@@ -7,6 +7,6 @@ import org.junit.Test;
 public final class SkeletonTest {
     @Test
     public void projectUsesExpectedApplicationIdNamespace() {
-        assertEquals("vn.edu.pantrypal", BuildConfig.APPLICATION_ID);
+        assertEquals("vn.edu.pantrypal.mvp", BuildConfig.APPLICATION_ID);
     }
 }
