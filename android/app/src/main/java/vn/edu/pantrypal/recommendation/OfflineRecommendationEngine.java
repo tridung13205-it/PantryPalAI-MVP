@@ -38,7 +38,12 @@ public final class OfflineRecommendationEngine {
             List<String> matchedNames,
             List<String> missingNames,
             double score,
-            String sourceMode) {}
+            String sourceMode) {
+        public RecipeMatch {
+            matchedNames = List.copyOf(matchedNames);
+            missingNames = List.copyOf(missingNames);
+        }
+    }
 
     public List<RecipeMatch> recommend(
             String ownerUid,
@@ -54,7 +59,7 @@ public final class OfflineRecommendationEngine {
 
         List<RankedMatch> ranked = new ArrayList<>();
         for (Candidate candidate : candidates) {
-            if (!ownerUid.equals(candidate.ownerUid()) || candidate.steps().isEmpty()) {
+            if (!ownerUid.equals(candidate.ownerUid()) || !hasUsableStep(candidate.steps())) {
                 continue;
             }
             Set<String> recipeIngredients = normalizedSet(candidate.ingredientNameKeys());
@@ -116,6 +121,15 @@ public final class OfflineRecommendationEngine {
             }
         }
         return normalized;
+    }
+
+    private static boolean hasUsableStep(List<String> steps) {
+        for (String step : steps) {
+            if (!IngredientNormalizer.normalize(step).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private record RankedMatch(

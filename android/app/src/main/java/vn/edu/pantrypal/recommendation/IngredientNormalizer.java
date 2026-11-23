@@ -11,8 +11,8 @@ public final class IngredientNormalizer {
             return "";
         }
         return Normalizer.normalize(value, Normalizer.Form.NFC)
+                .replaceAll("[\\p{Z}\\s]+", " ")
                 .trim()
-                .replaceAll("\\s+", " ")
                 .toLowerCase(Locale.ROOT);
     }
 }

@@ -69,6 +69,29 @@ public final class OfflineRecommendationEngineTest {
         OfflineRecommendationEngine.Candidate noSteps = new OfflineRecommendationEngine.Candidate(
                 "owner-a", "recipe", "Món", false, 1, List.of("trứng"), List.of());
         assertTrue(engine.recommend("owner-a", List.of("trứng"), List.of(noSteps)).isEmpty());
+
+        OfflineRecommendationEngine.Candidate blankSteps = new OfflineRecommendationEngine.Candidate(
+                "owner-a", "blank", "Món trống", false, 1,
+                List.of("trứng"), List.of(" ", "\t", "\u00a0"));
+        assertTrue(engine.recommend("owner-a", List.of("trứng"), List.of(blankSteps)).isEmpty());
+    }
+
+    @Test
+    public void acceptsExactHalfCoverageAndReturnsImmutableSnapshot() {
+        List<OfflineRecommendationEngine.RecipeMatch> result = engine.recommend(
+                "owner-a",
+                List.of("trứng", "cà chua"),
+                List.of(candidate("owner-a", "half", "Trứng hấp", false, 1, List.of("trứng"))));
+
+        assertEquals(1, result.size());
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> result.get(0).matchedNames().add("không được sửa"));
+    }
+
+    @Test
+    public void normalizesNfcAndUnicodeWhitespace() {
+        assertEquals("cà chua", IngredientNormalizer.normalize("  CA\u0300\u00a0\tCHUA  "));
     }
 
     private static OfflineRecommendationEngine.Candidate candidate(
