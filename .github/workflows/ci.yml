@@ -31,7 +31,7 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.lock
       - name: Install dependencies
-        run: python -m pip install --require-hashes -r requirements.lock
+        run: python -m pip install --require-hashes --no-deps -r requirements.lock
       - name: Run Ruff
         run: python -m ruff check .
       - name: Run tests
@@ -56,6 +56,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
       - name: Install Android SDK 37
         run: sdkmanager "platforms;android-37"
       - name: Build, lint and test
