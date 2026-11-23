@@ -2,7 +2,7 @@
 
 Ứng dụng Android gợi ý món ăn từ nguyên liệu người dùng nhập hoặc chụp ảnh. Hệ thống dùng AI qua backend, lưu lịch sử và có thể gợi ý lại từ các công thức cũ khi mất Internet.
 
-> Trạng thái hiện tại: đã có skeleton Android và FastAPI cho Issue #1. Các chức năng Firebase, AI, SQLite và offline sẽ được triển khai ở những Issue tiếp theo.
+> Trạng thái hiện tại: đã có skeleton Android và FastAPI cho Issue #1; schema SQLite 7 bảng được triển khai ở Issue #3. Firebase, AI và offline sẽ được triển khai ở những Issue tiếp theo.
 
 ## Phạm vi MVP
 
