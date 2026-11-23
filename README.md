@@ -38,6 +38,8 @@ PantryPalAI_MVP/
 
 Yêu cầu Java 17 và Android SDK 36. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
 
+Để bật đăng nhập thật, tạo Android app `vn.edu.pantrypal.mvp` trong Firebase Console, bật Email/Password và đặt `google-services.json` vào `android/app/`. File cấu hình này được `.gitignore` loại khỏi repository.
+
 ```powershell
 cd android
 .\gradlew.bat :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
