@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     app_name: str = "PantryPal AI API"
     app_env: Literal["development", "test", "staging", "production"] = "development"
     api_version: str = "0.1.0"
+    firebase_project_id: str | None = None
 
     model_config = SettingsConfigDict(
         env_file=".env",
