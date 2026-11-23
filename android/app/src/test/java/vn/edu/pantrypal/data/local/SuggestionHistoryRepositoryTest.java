@@ -38,7 +38,7 @@ public final class SuggestionHistoryRepositoryTest {
         context.deleteDatabase(PantryPalDatabaseContract.DATABASE_NAME);
         helper = new PantryPalDatabaseHelper(context);
         database = helper.getWritableDatabase();
-        repository = new SuggestionHistoryRepository(helper);
+        repository = new SuggestionHistoryRepository(helper, 3, TimeUnit.DAYS.toMillis(90));
     }
 
     @After
@@ -105,8 +105,8 @@ public final class SuggestionHistoryRepositoryTest {
     }
 
     @Test
-    public void retentionKeepsOnlyNewestHundredSessionsPerOwner() {
-        for (int index = 0; index < 101; index++) {
+    public void retentionHonorsConfiguredSessionLimitPerOwner() {
+        for (int index = 0; index < 4; index++) {
             repository.save(
                     "owner-a",
                     session("session-" + index, "request-" + index, "recipe-" + index, NOW + index),
@@ -115,7 +115,7 @@ public final class SuggestionHistoryRepositoryTest {
         repository.save(
                 "owner-b", session("other-session", "other-request", "other-recipe", NOW), NOW);
 
-        assertEquals(100, count("recommendation_sessions", "owner_uid=?", "owner-a"));
+        assertEquals(3, count("recommendation_sessions", "owner_uid=?", "owner-a"));
         assertEquals(1, count("recommendation_sessions", "owner_uid=?", "owner-b"));
         assertEquals(0, count(
                 "recipe_snapshots", "owner_uid=? AND recipe_id=?", "owner-a", "recipe-0"));

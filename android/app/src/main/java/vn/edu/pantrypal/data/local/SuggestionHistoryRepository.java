@@ -8,13 +8,25 @@ import java.util.concurrent.TimeUnit;
 
 /** Serializes complete online suggestion sessions into SQLite transactions. */
 public final class SuggestionHistoryRepository {
-    private static final int MAX_SESSIONS = 100;
-    private static final long RETENTION_MILLIS = TimeUnit.DAYS.toMillis(90);
+    private static final int DEFAULT_MAX_SESSIONS = 100;
+    private static final long DEFAULT_RETENTION_MILLIS = TimeUnit.DAYS.toMillis(90);
 
     private final PantryPalDatabaseHelper databaseHelper;
+    private final int maxSessions;
+    private final long retentionMillis;
 
     public SuggestionHistoryRepository(PantryPalDatabaseHelper databaseHelper) {
+        this(databaseHelper, DEFAULT_MAX_SESSIONS, DEFAULT_RETENTION_MILLIS);
+    }
+
+    SuggestionHistoryRepository(
+            PantryPalDatabaseHelper databaseHelper, int maxSessions, long retentionMillis) {
         this.databaseHelper = databaseHelper;
+        if (maxSessions < 1 || retentionMillis < 1) {
+            throw new IllegalArgumentException("retention limits must be positive");
+        }
+        this.maxSessions = maxSessions;
+        this.retentionMillis = retentionMillis;
     }
 
     /** Returns false when the same API request was already persisted for this owner. */
@@ -130,14 +142,14 @@ public final class SuggestionHistoryRepository {
         }
     }
 
-    private static void prune(SQLiteDatabase database, String ownerUid, long now) {
-        long cutoff = now - RETENTION_MILLIS;
+    private void prune(SQLiteDatabase database, String ownerUid, long now) {
+        long cutoff = now - retentionMillis;
         database.execSQL(
                 "DELETE FROM recommendation_sessions WHERE owner_uid=? AND "
                         + "(created_at < ? OR session_id NOT IN ("
                         + "SELECT session_id FROM recommendation_sessions WHERE owner_uid=? "
                         + "ORDER BY created_at DESC, session_id DESC LIMIT ?))",
-                new Object[] {ownerUid, cutoff, ownerUid, MAX_SESSIONS});
+                new Object[] {ownerUid, cutoff, ownerUid, maxSessions});
         database.execSQL(
                 "DELETE FROM recipe_snapshots WHERE owner_uid=? AND is_favorite=0 AND NOT EXISTS ("
                         + "SELECT 1 FROM session_recipes sr WHERE sr.owner_uid=recipe_snapshots.owner_uid "
