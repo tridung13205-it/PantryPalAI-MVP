@@ -6,6 +6,7 @@ import java.util.Comparator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /** Deterministic local ranking. This class has no Android, database or network dependency. */
 public final class OfflineRecommendationEngine {
@@ -61,7 +62,10 @@ public final class OfflineRecommendationEngine {
                 continue;
             }
 
-            List<String> matched = recipeIngredients.stream().filter(inputs::contains).sorted().toList();
+            List<String> matched = recipeIngredients.stream()
+                    .filter(inputs::contains)
+                    .sorted()
+                    .collect(Collectors.toList());
             if (matched.isEmpty()) {
                 continue;
             }
@@ -72,7 +76,7 @@ public final class OfflineRecommendationEngine {
             List<String> missing = recipeIngredients.stream()
                     .filter(name -> !inputs.contains(name))
                     .sorted()
-                    .toList();
+                    .collect(Collectors.toList());
             double recipeCoverage = (double) matched.size() / recipeIngredients.size();
             double score = 0.7d * recipeCoverage + 0.3d * inputCoverage;
             ranked.add(new RankedMatch(candidate, matched, missing, score));
