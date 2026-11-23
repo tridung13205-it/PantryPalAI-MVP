@@ -9,7 +9,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "vn.edu.pantrypal"
+        applicationId = "vn.edu.pantrypal.mvp"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
@@ -37,10 +37,17 @@ android {
         viewBinding = true
         buildConfig = true
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
     implementation(libs.appcompat)
     implementation(libs.material)
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    androidTestImplementation(libs.androidx.test.ext.junit)
+    androidTestImplementation(libs.androidx.test.runner)
 }
