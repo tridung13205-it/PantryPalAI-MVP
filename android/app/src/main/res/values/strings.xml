@@ -2,4 +2,20 @@
     <string name="app_name">PantryPal AI</string>
     <string name="home_title">PantryPal AI</string>
     <string name="skeleton_status">Khung ứng dụng đã sẵn sàng.</string>
+    <string name="auth_signed_out">Đăng nhập để tiếp tục.</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Mật khẩu (ít nhất 6 ký tự)</string>
+    <string name="auth_password_confirmation">Nhập lại mật khẩu khi đăng ký</string>
+    <string name="auth_password_mismatch">Mật khẩu xác nhận không khớp</string>
+    <string name="auth_sign_in">Đăng nhập</string>
+    <string name="auth_register">Đăng ký và gửi email xác minh</string>
+    <string name="auth_reset">Quên mật khẩu</string>
+    <string name="auth_resend_verification">Gửi lại email xác minh</string>
+    <string name="auth_sign_out">Đăng xuất</string>
+    <string name="auth_config_required">Chưa cấu hình Firebase. Thêm google-services.json để đăng nhập thật.</string>
+    <string name="auth_loading">Đang xử lý…</string>
+    <string name="auth_reset_sent">Đã yêu cầu gửi email đặt lại mật khẩu.</string>
+    <string name="auth_verification_sent">Đã yêu cầu gửi email xác minh.</string>
+    <string name="auth_verified">Đã đăng nhập và xác minh email.</string>
+    <string name="auth_unverified">Đã đăng nhập. Hãy xác minh email trước khi dùng AI.</string>
 </resources>
