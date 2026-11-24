@@ -11,6 +11,7 @@ import java.util.UUID;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -44,6 +45,7 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
     private final Executor databaseExecutor;
     private final Executor callbackExecutor;
     private final JsonAdapter<SuggestionModels.ErrorEnvelope> errorAdapter;
+    private final AtomicLong operationGeneration = new AtomicLong();
     private volatile Call<SuggestionModels.Response> currentCall;
 
     public OnlineSuggestionRepository(
@@ -79,7 +81,12 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
             SuggestionModels.Request request,
             UUID idempotencyKey,
             ResultCallback callback) {
-        fetchAndCall(request, idempotencyKey, callback, false, false);
+        long generation = operationGeneration.incrementAndGet();
+        Call<SuggestionModels.Response> previous = currentCall;
+        if (previous != null) {
+            previous.cancel();
+        }
+        fetchAndCall(request, idempotencyKey, callback, false, false, generation);
     }
 
     private void fetchAndCall(
@@ -87,16 +94,24 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
             UUID idempotencyKey,
             ResultCallback callback,
             boolean forceRefresh,
-            boolean refreshedOnce) {
+            boolean refreshedOnce,
+            long generation) {
         credentialsProvider.fetch(forceRefresh, new AiCredentialsProvider.Callback() {
             @Override
             public void onSuccess(AiCredentialsProvider.Credentials credentials) {
-                executeCall(request, idempotencyKey, callback, credentials, refreshedOnce);
+                if (isCurrent(generation)) {
+                    executeCall(
+                            request, idempotencyKey, callback, credentials,
+                            refreshedOnce, generation);
+                }
             }
 
             @Override
             public void onError(String code, String message) {
-                callback.onError(new Failure(code, message, null, false, null, 0, false));
+                if (isCurrent(generation)) {
+                    callback.onError(new Failure(
+                            code, message, null, false, null, 0, false));
+                }
             }
         });
     }
@@ -106,7 +121,11 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
             UUID idempotencyKey,
             ResultCallback callback,
             AiCredentialsProvider.Credentials credentials,
-            boolean refreshedOnce) {
+            boolean refreshedOnce,
+            long generation) {
+        if (!isCurrent(generation)) {
+            return;
+        }
         Call<SuggestionModels.Response> call = api.suggest(
                 "Bearer " + credentials.idToken(),
                 credentials.appCheckToken(),
@@ -121,18 +140,37 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
                 if (completed.isCanceled()) {
                     return;
                 }
+                if (!isCurrent(generation)) {
+                    return;
+                }
                 if (response.code() == 401 && !refreshedOnce) {
-                    fetchAndCall(request, idempotencyKey, callback, true, true);
+                    fetchAndCall(
+                            request, idempotencyKey, callback, true, true, generation);
                     return;
                 }
                 if (!response.isSuccessful()) {
                     callback.onError(mapError(response));
                     return;
                 }
+                if (response.body() != null && response.body().recipes != null
+                        && response.body().recipes.isEmpty()) {
+                    callback.onError(new Failure(
+                            "EMPTY_RESULT",
+                            "Không tìm thấy món phù hợp với nguyên liệu đã nhập.",
+                            response.headers().get("X-Request-ID"),
+                            false,
+                            null,
+                            response.code(),
+                            false));
+                    return;
+                }
                 try {
                     SuggestionHistory.Session session = mapper.response(
                             request, response.body(), response.headers().get("X-Request-ID"));
                     databaseExecutor.execute(() -> {
+                        if (!isCurrent(generation)) {
+                            return;
+                        }
                         boolean saved = false;
                         try {
                             historyRepository.save(
@@ -142,8 +180,11 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
                             // Results remain usable; the UI explicitly reports the local-save failure.
                         }
                         boolean historySaved = saved;
-                        callbackExecutor.execute(() -> callback.onSuccess(
-                                new Result(session, historySaved)));
+                        callbackExecutor.execute(() -> {
+                            if (isCurrent(generation)) {
+                                callback.onSuccess(new Result(session, historySaved));
+                            }
+                        });
                     });
                 } catch (RuntimeException error) {
                     callback.onError(new Failure(
@@ -159,7 +200,7 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
 
             @Override
             public void onFailure(Call<SuggestionModels.Response> completed, Throwable error) {
-                if (!completed.isCanceled()) {
+                if (!completed.isCanceled() && isCurrent(generation)) {
                     callback.onError(new Failure(
                             "NETWORK_ERROR",
                             "Không thể kết nối máy chủ. Dữ liệu nhập vẫn được giữ.",
@@ -216,6 +257,7 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
 
     @Override
     public void cancel() {
+        operationGeneration.incrementAndGet();
         Call<SuggestionModels.Response> call = currentCall;
         if (call != null) {
             call.cancel();
@@ -228,5 +270,9 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
         if (databaseExecutor instanceof ExecutorService service) {
             service.shutdownNow();
         }
+    }
+
+    private boolean isCurrent(long generation) {
+        return operationGeneration.get() == generation;
     }
 }

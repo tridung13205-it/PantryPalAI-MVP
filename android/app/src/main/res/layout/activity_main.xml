@@ -195,11 +195,32 @@
                     android:id="@+id/localFallbackButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:enabled="false"
                     android:text="@string/suggestion_local_fallback"
                     android:visibility="gone" />
 
                 <Button
                     android:id="@+id/errorBackButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/suggestion_back_home" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/emptyContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/emptyText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/suggestion_empty" />
+
+                <Button
+                    android:id="@+id/emptyBackButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/suggestion_back_home" />

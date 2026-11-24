@@ -16,7 +16,7 @@ import vn.edu.pantrypal.data.remote.SuggestionGateway;
 import vn.edu.pantrypal.data.remote.SuggestionModels;
 
 public final class SuggestionFlowViewModel extends ViewModel {
-    public enum Screen { HOME, CONFIRM, LOADING, RESULTS, DETAIL, ERROR }
+    public enum Screen { HOME, CONFIRM, LOADING, RESULTS, DETAIL, EMPTY, ERROR }
 
     public record State(
             Screen screen,
@@ -85,8 +85,10 @@ public final class SuggestionFlowViewModel extends ViewModel {
             @Override
             public void onError(OnlineSuggestionRepository.Failure failure) {
                 if (requestGeneration == generation) {
+                    Screen screen = "EMPTY_RESULT".equals(failure.code())
+                            ? Screen.EMPTY : Screen.ERROR;
                     state.setValue(new State(
-                            Screen.ERROR, request, null, failure, -1, false));
+                            screen, request, null, failure, -1, false));
                 }
             }
         });

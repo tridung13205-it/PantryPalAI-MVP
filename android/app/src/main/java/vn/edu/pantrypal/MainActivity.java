@@ -32,6 +32,7 @@ public final class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private AuthRepository authRepository;
     private SuggestionFlowViewModel suggestionViewModel;
+    private String currentUid;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,6 +63,8 @@ public final class MainActivity extends AppCompatActivity {
             if (suggestionViewModel != null) {
                 suggestionViewModel.clearAccount();
             }
+            currentUid = null;
+            resetSuggestionUi(binding);
             authRepository.signOut();
             binding.passwordInput.setText("");
             renderSignedOut();
@@ -72,10 +75,9 @@ public final class MainActivity extends AppCompatActivity {
         binding.cancelSuggestionButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.retrySuggestionButton.setOnClickListener(view -> suggestionViewModel.retry());
         binding.errorBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
+        binding.emptyBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.resultsBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.detailBackButton.setOnClickListener(view -> suggestionViewModel.showResults());
-        binding.localFallbackButton.setOnClickListener(view ->
-                binding.statusText.setText(R.string.suggestion_local_pending));
     }
 
     private void initializeSuggestionFlow() {
@@ -199,6 +201,13 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSession(SessionSnapshot session) {
+        if (currentUid != null && !currentUid.equals(session.uid())) {
+            if (suggestionViewModel != null) {
+                suggestionViewModel.clearAccount();
+            }
+            resetSuggestionUi(binding);
+        }
+        currentUid = session.uid();
         binding.statusText.setText(session.canUseAi()
                 ? R.string.auth_verified : R.string.auth_unverified);
         binding.emailInput.setText(session.email());
@@ -216,6 +225,8 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderSignedOut() {
+        currentUid = null;
+        resetSuggestionUi(binding);
         binding.statusText.setText(R.string.auth_signed_out);
         binding.emailInput.setEnabled(true);
         binding.passwordInput.setVisibility(View.VISIBLE);
@@ -237,6 +248,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.confirmContainer.setVisibility(View.GONE);
         binding.loadingContainer.setVisibility(View.GONE);
         binding.errorContainer.setVisibility(View.GONE);
+        binding.emptyContainer.setVisibility(View.GONE);
         binding.resultsContainer.setVisibility(View.GONE);
         binding.detailContainer.setVisibility(View.GONE);
         switch (state.screen()) {
@@ -249,6 +261,7 @@ public final class MainActivity extends AppCompatActivity {
             }
             case LOADING -> binding.loadingContainer.setVisibility(View.VISIBLE);
             case ERROR -> renderSuggestionError(state);
+            case EMPTY -> binding.emptyContainer.setVisibility(View.VISIBLE);
             case RESULTS -> renderSuggestionResults(state);
             case DETAIL -> renderSuggestionDetail(state);
         }
@@ -298,6 +311,23 @@ public final class MainActivity extends AppCompatActivity {
             detail.append(String.format(Locale.ROOT, "%d. %s%n", index + 1, recipe.steps().get(index)));
         }
         binding.detailText.setText(detail.toString());
+    }
+
+    static void resetSuggestionUi(ActivityMainBinding binding) {
+        binding.ingredientsInput.setText("");
+        binding.servingsInput.setText("2");
+        binding.confirmText.setText("");
+        binding.suggestionErrorText.setText("");
+        binding.historySaveStatusText.setText("");
+        binding.detailText.setText("");
+        binding.resultList.removeAllViews();
+        binding.confirmContainer.setVisibility(View.GONE);
+        binding.loadingContainer.setVisibility(View.GONE);
+        binding.errorContainer.setVisibility(View.GONE);
+        binding.emptyContainer.setVisibility(View.GONE);
+        binding.resultsContainer.setVisibility(View.GONE);
+        binding.detailContainer.setVisibility(View.GONE);
+        binding.homeContainer.setVisibility(View.VISIBLE);
     }
 
     private void setBusy(boolean busy) {

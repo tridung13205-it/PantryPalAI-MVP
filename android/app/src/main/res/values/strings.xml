@@ -26,12 +26,12 @@
     <string name="suggestion_loading">Đang tạo gợi ý…</string>
     <string name="suggestion_cancel">Hủy và giữ nguyên liệu</string>
     <string name="suggestion_retry">Thử lại cùng yêu cầu</string>
-    <string name="suggestion_local_fallback">Dùng lịch sử trên máy</string>
+    <string name="suggestion_local_fallback">Offline từ lịch sử — sẽ có ở Issue #12</string>
     <string name="suggestion_back_home">Quay lại nhập nguyên liệu</string>
     <string name="suggestion_back_results">Quay lại danh sách món</string>
     <string name="suggestion_history_saved">Đã tự động lưu vào lịch sử.</string>
     <string name="suggestion_history_not_saved">Có kết quả nhưng chưa lưu được lịch sử.</string>
-    <string name="suggestion_local_pending">Luồng offline sẽ đọc đúng dữ liệu này ở màn Lịch sử.</string>
+    <string name="suggestion_empty">Không tìm thấy món phù hợp. Hãy đổi nguyên liệu và thử lại.</string>
     <string name="suggestion_invalid_input">Nhập 1–20 nguyên liệu và khẩu phần từ 1 đến 6.</string>
     <string name="suggestion_api_not_configured">Chưa cấu hình địa chỉ backend cho bản phát hành.</string>
 </resources>
