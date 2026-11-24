@@ -3,6 +3,7 @@ package vn.edu.pantrypal;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -388,22 +389,23 @@ public final class MainActivity extends AppCompatActivity {
             case HISTORY -> renderHistory(state);
             case FAVORITES -> renderFavorites(state);
             case OFFLINE -> renderOffline(state);
-            case DETAIL -> renderLocalDetail(state.detail());
+            case DETAIL -> renderLocalDetail(state);
         }
     }
 
     private void renderHistory(LocalLibraryViewModel.State state) {
         binding.localStatusText.setText("Lịch sử gần đây");
         for (LocalLibraryRepository.HistoryItem item : state.history()) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            Button open = new Button(this);
-            open.setText(String.join(", ", item.inputs()));
-            open.setOnClickListener(view -> {
-                if (!item.recipes().isEmpty()) {
-                    localLibraryViewModel.showRecipe(item.recipes().get(0).recipeId());
-                }
-            });
+            TextView header = new TextView(this);
+            header.setText("Nguyên liệu: " + String.join(", ", item.inputs()));
+            binding.localResultList.addView(header);
+            for (LocalLibraryRepository.RecipeSummary recipe : item.recipes()) {
+                Button open = new Button(this);
+                open.setText(recipe.title());
+                open.setOnClickListener(view ->
+                        localLibraryViewModel.showRecipe(recipe.recipeId()));
+                binding.localResultList.addView(open);
+            }
             Button delete = new Button(this);
             delete.setText("Xóa");
             delete.setOnClickListener(view -> new androidx.appcompat.app.AlertDialog.Builder(this)
@@ -412,10 +414,7 @@ public final class MainActivity extends AppCompatActivity {
                     .setPositiveButton("Xóa", (dialog, which) ->
                             localLibraryViewModel.deleteSession(item.sessionId()))
                     .show());
-            row.addView(open, new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-            row.addView(delete);
-            binding.localResultList.addView(row);
+            binding.localResultList.addView(delete);
         }
     }
 
@@ -445,17 +444,27 @@ public final class MainActivity extends AppCompatActivity {
             String missing = result.match().missingNames().isEmpty()
                     ? "đủ nguyên liệu" : "thiếu " + String.join(", ", result.match().missingNames());
             open.setText(result.recipe().title() + " · " + missing);
-            open.setOnClickListener(view ->
-                    localLibraryViewModel.showRecipe(result.recipe().recipeId()));
+            open.setOnClickListener(view -> localLibraryViewModel.showOfflineResult(result));
             binding.localResultList.addView(open);
         }
     }
 
-    private void renderLocalDetail(SuggestionHistory.Recipe recipe) {
+    private void renderLocalDetail(LocalLibraryViewModel.State state) {
+        SuggestionHistory.Recipe recipe = state.detail();
         if (recipe == null) {
             return;
         }
         StringBuilder text = new StringBuilder(recipe.title()).append("\n\n");
+        if (state.offlineDetail() != null) {
+            text.append("Nguồn lượt gợi ý: LOCAL_HISTORY\n")
+                    .append("Đã có: ")
+                    .append(String.join(", ", state.offlineDetail().match().matchedNames()))
+                    .append("\nCần bổ sung: ")
+                    .append(state.offlineDetail().match().missingNames().isEmpty()
+                            ? "Không" : String.join(", ",
+                                    state.offlineDetail().match().missingNames()))
+                    .append("\n\n");
+        }
         for (SuggestionHistory.Ingredient ingredient : recipe.ingredients()) {
             text.append("• ").append(ingredient.displayName()).append('\n');
         }

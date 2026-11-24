@@ -9,10 +9,12 @@ import org.junit.Test;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
 import vn.edu.pantrypal.data.local.LocalLibraryGateway;
 import vn.edu.pantrypal.data.local.LocalLibraryRepository;
 import vn.edu.pantrypal.data.local.SuggestionHistory;
+import vn.edu.pantrypal.recommendation.OfflineRecommendationEngine;
 
 public final class LocalLibraryViewModelTest {
     @Rule public final InstantTaskExecutorRule instantTaskExecutorRule =
@@ -46,6 +48,36 @@ public final class LocalLibraryViewModelTest {
 
         assertEquals(LocalLibraryViewModel.Screen.EMPTY,
                 viewModel.state().getValue().screen());
+    }
+
+    @Test
+    public void offlineDetailPreservesLocalProvenanceAndCurrentMatch() {
+        FakeGateway gateway = new FakeGateway();
+        LocalLibraryViewModel viewModel = new LocalLibraryViewModel(gateway, Runnable::run);
+        LocalLibraryRepository.OfflineResult result = offlineResult();
+        viewModel.bindOwner("owner-a");
+
+        viewModel.showOfflineResult(result);
+
+        LocalLibraryViewModel.State state = viewModel.state().getValue();
+        assertEquals(LocalLibraryViewModel.Screen.DETAIL, state.screen());
+        assertEquals("LOCAL_HISTORY", state.message());
+        assertEquals(List.of("trứng"), state.offlineDetail().match().matchedNames());
+        assertEquals(List.of("dầu ăn"), state.offlineDetail().match().missingNames());
+    }
+
+    private static LocalLibraryRepository.OfflineResult offlineResult() {
+        SuggestionHistory.Ingredient ingredient = new SuggestionHistory.Ingredient(
+                UUID.randomUUID().toString(), "trứng", "Trứng", "2", "quả", "AVAILABLE");
+        SuggestionHistory.Recipe recipe = new SuggestionHistory.Recipe(
+                UUID.randomUUID().toString(), "Trứng hấp", 10, 2,
+                "AI_GENERATED", 2_000_000_000_000L,
+                List.of(ingredient), List.of("Hấp chín"));
+        OfflineRecommendationEngine.RecipeMatch match =
+                new OfflineRecommendationEngine.RecipeMatch(
+                        recipe.recipeId(), recipe.title(), List.of("trứng"),
+                        List.of("dầu ăn"), 0.7, "LOCAL_HISTORY");
+        return new LocalLibraryRepository.OfflineResult(match, recipe);
     }
 
     private static final class FakeGateway implements LocalLibraryGateway {

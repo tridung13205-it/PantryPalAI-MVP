@@ -63,15 +63,47 @@ public final class LocalLibraryRepositoryTest {
     public void favoriteSearchEscapesWildcardsAndSupportsPagination() {
         writer.save("owner-a", session("percent", "Canh 100%", "rau"), NOW);
         writer.save("owner-a", session("plain", "Canh 100 rau", "rau"), NOW + 1);
+        writer.save("owner-a", session("underscore", "Món_A", "rau"), NOW + 2);
+        writer.save("owner-a", session("slash", "Món\\A", "rau"), NOW + 3);
         assertTrue(repository.setFavorite("owner-a", "recipe-percent", true, NOW));
         assertTrue(repository.setFavorite("owner-a", "recipe-plain", true, NOW + 1));
+        assertTrue(repository.setFavorite("owner-a", "recipe-underscore", true, NOW + 2));
+        assertTrue(repository.setFavorite("owner-a", "recipe-slash", true, NOW + 3));
 
         List<LocalLibraryRepository.RecipeSummary> literalPercent =
                 repository.searchFavorites("owner-a", "%", 50, 0);
 
         assertEquals(1, literalPercent.size());
         assertEquals("recipe-percent", literalPercent.get(0).recipeId());
+        assertEquals("recipe-underscore",
+                repository.searchFavorites("owner-a", "_", 50, 0).get(0).recipeId());
+        assertEquals("recipe-slash",
+                repository.searchFavorites("owner-a", "\\", 50, 0).get(0).recipeId());
         assertEquals(1, repository.searchFavorites("owner-a", "", 1, 1).size());
+    }
+
+    @Test
+    public void historySessionExposesEveryRecipeInStoredOrder() {
+        List<SuggestionHistory.Recipe> recipes = List.of(
+                recipe("one", "Món một", "trứng"),
+                recipe("two", "Món hai", "rau"),
+                recipe("three", "Món ba", "cá"));
+        SuggestionHistory.Session session = new SuggestionHistory.Session(
+                "session-three", "request-three", NOW, 2,
+                List.of(new SuggestionHistory.Input("trứng", "Trứng")), recipes);
+        writer.save("owner-a", session, NOW);
+
+        LocalLibraryRepository.HistoryItem item =
+                repository.listHistory("owner-a", 50, 0).get(0);
+
+        assertEquals(List.of("recipe-one", "recipe-two", "recipe-three"),
+                item.recipes().stream()
+                        .map(LocalLibraryRepository.RecipeSummary::recipeId)
+                        .collect(Collectors.toList()));
+        for (LocalLibraryRepository.RecipeSummary summary : item.recipes()) {
+            assertEquals(summary.recipeId(),
+                    repository.getRecipe("owner-a", summary.recipeId()).recipeId());
+        }
     }
 
     @Test
@@ -121,6 +153,14 @@ public final class LocalLibraryRepositoryTest {
                 "session-" + id, "request-" + id, NOW, 2,
                 List.of(new SuggestionHistory.Input(ingredientKeys.get(0), ingredientKeys.get(0))),
                 List.of(recipe));
+    }
+
+    private static SuggestionHistory.Recipe recipe(String id, String title, String nameKey) {
+        return new SuggestionHistory.Recipe(
+                "recipe-" + id, title, 20, 2, "AI_GENERATED", NOW,
+                List.of(new SuggestionHistory.Ingredient(
+                        "ingredient-" + id, nameKey, nameKey, "1", "", "AVAILABLE")),
+                List.of("Nấu chín"));
     }
 
     private int count(String table, String selection, String... args) {

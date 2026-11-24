@@ -25,6 +25,7 @@ public final class LocalLibraryViewModel extends ViewModel {
             List<LocalLibraryRepository.RecipeSummary> favorites,
             List<LocalLibraryRepository.OfflineResult> offline,
             SuggestionHistory.Recipe detail,
+            LocalLibraryRepository.OfflineResult offlineDetail,
             String message) {
         public State {
             history = List.copyOf(history);
@@ -33,7 +34,8 @@ public final class LocalLibraryViewModel extends ViewModel {
         }
 
         static State hidden() {
-            return new State(Screen.HIDDEN, List.of(), List.of(), List.of(), null, "");
+            return new State(
+                    Screen.HIDDEN, List.of(), List.of(), List.of(), null, null, "");
         }
     }
 
@@ -67,21 +69,21 @@ public final class LocalLibraryViewModel extends ViewModel {
     public void loadHistory() {
         run(Screen.HISTORY, () -> new State(
                 Screen.HISTORY, repository.listHistory(requireOwner(), 50, 0),
-                List.of(), List.of(), null, ""));
+                List.of(), List.of(), null, null, ""));
     }
 
     public void loadFavorites(String query) {
         run(Screen.FAVORITES, () -> new State(
                 Screen.FAVORITES, List.of(),
                 repository.searchFavorites(requireOwner(), query, 50, 0),
-                List.of(), null, ""));
+                List.of(), null, null, ""));
     }
 
     public void recommend(String rawInputs) {
         List<String> inputs = Arrays.asList(rawInputs.split("[,\\n]"));
         run(Screen.OFFLINE, () -> new State(
                 Screen.OFFLINE, List.of(), List.of(),
-                repository.recommend(requireOwner(), inputs), null, "LOCAL_HISTORY"));
+                repository.recommend(requireOwner(), inputs), null, null, "LOCAL_HISTORY"));
     }
 
     public void showRecipe(String recipeId) {
@@ -90,8 +92,19 @@ public final class LocalLibraryViewModel extends ViewModel {
             if (recipe == null) {
                 throw new IllegalArgumentException("recipe not found");
             }
-            return new State(Screen.DETAIL, List.of(), List.of(), List.of(), recipe, "");
+            return new State(
+                    Screen.DETAIL, List.of(), List.of(), List.of(), recipe, null, "");
         });
+    }
+
+    public void showOfflineResult(LocalLibraryRepository.OfflineResult result) {
+        if (result == null) {
+            return;
+        }
+        generation++;
+        state.setValue(new State(
+                Screen.DETAIL, List.of(), List.of(), List.of(),
+                result.recipe(), result, "LOCAL_HISTORY"));
     }
 
     public void deleteSession(String sessionId) {
@@ -103,7 +116,7 @@ public final class LocalLibraryViewModel extends ViewModel {
                 repository.deleteSession(owner, sessionId);
                 State next = new State(
                         Screen.HISTORY, repository.listHistory(owner, 50, 0),
-                        List.of(), List.of(), null, "");
+                        List.of(), List.of(), null, null, "");
                 publish(operation, next);
             } catch (RuntimeException error) {
                 publish(operation, failure());
@@ -121,7 +134,7 @@ public final class LocalLibraryViewModel extends ViewModel {
                 State next = new State(
                         Screen.FAVORITES, List.of(),
                         repository.searchFavorites(owner, "", 50, 0),
-                        List.of(), null, "");
+                        List.of(), null, null, "");
                 publish(operation, next);
             } catch (RuntimeException error) {
                 publish(operation, failure());
@@ -148,7 +161,7 @@ public final class LocalLibraryViewModel extends ViewModel {
                     default -> false;
                 };
                 publish(operation, empty
-                        ? new State(Screen.EMPTY, List.of(), List.of(), List.of(), null,
+                        ? new State(Screen.EMPTY, List.of(), List.of(), List.of(), null, null,
                                 target == Screen.OFFLINE
                                         ? "Chưa có món phù hợp trong lịch sử."
                                         : "Chưa có dữ liệu trên máy.")
@@ -173,11 +186,12 @@ public final class LocalLibraryViewModel extends ViewModel {
     }
 
     private static State loading() {
-        return new State(Screen.LOADING, List.of(), List.of(), List.of(), null, "");
+        return new State(
+                Screen.LOADING, List.of(), List.of(), List.of(), null, null, "");
     }
 
     private static State failure() {
-        return new State(Screen.ERROR, List.of(), List.of(), List.of(), null,
+        return new State(Screen.ERROR, List.of(), List.of(), List.of(), null, null,
                 "Không đọc được dữ liệu trên máy.");
     }
 
