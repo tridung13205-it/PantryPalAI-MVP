@@ -9,7 +9,11 @@ from app.db.session import check_database_readiness
 from app.main import policy_error_response
 from app.policy import dependencies
 from app.policy.errors import PolicyError, database_service_unavailable
-from app.policy.reservation import Operation, RequestReservationService
+from app.policy.reservation import (
+    Operation,
+    RequestReservationService,
+    _translate_database_errors,
+)
 from app.schemas.v1 import ErrorCode
 
 
@@ -116,3 +120,12 @@ def test_retry_after_rounds_up_fractional_seconds() -> None:
     specs = service._counter_specs("user-a", Operation.SUGGEST, now)
 
     assert specs[2].retry_after_seconds == 60
+
+
+def test_policy_error_passes_through_database_error_boundary() -> None:
+    expected = PolicyError(ErrorCode.QUOTA_EXCEEDED, "AI quota exceeded", 429)
+
+    with pytest.raises(PolicyError) as raised, _translate_database_errors():
+        raise expected
+
+    assert raised.value is expected

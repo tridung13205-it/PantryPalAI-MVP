@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from app.schemas.v1 import ErrorCode
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(slots=True)
 class PolicyError(Exception):
     code: ErrorCode
     message: str
