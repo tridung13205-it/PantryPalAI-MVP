@@ -26,7 +26,7 @@
     <string name="suggestion_loading">Đang tạo gợi ý…</string>
     <string name="suggestion_cancel">Hủy và giữ nguyên liệu</string>
     <string name="suggestion_retry">Thử lại cùng yêu cầu</string>
-    <string name="suggestion_local_fallback">Offline từ lịch sử — sẽ có ở Issue #12</string>
+    <string name="suggestion_local_fallback">Dùng lịch sử trên máy</string>
     <string name="suggestion_back_home">Quay lại nhập nguyên liệu</string>
     <string name="suggestion_back_results">Quay lại danh sách món</string>
     <string name="suggestion_history_saved">Đã tự động lưu vào lịch sử.</string>
@@ -34,4 +34,10 @@
     <string name="suggestion_empty">Không tìm thấy món phù hợp. Hãy đổi nguyên liệu và thử lại.</string>
     <string name="suggestion_invalid_input">Nhập 1–20 nguyên liệu và khẩu phần từ 1 đến 6.</string>
     <string name="suggestion_api_not_configured">Chưa cấu hình địa chỉ backend cho bản phát hành.</string>
+    <string name="local_library_title">Lịch sử và ngoại tuyến</string>
+    <string name="local_input_hint">Nguyên liệu hoặc từ khóa yêu thích</string>
+    <string name="local_recommend">Gợi ý từ lịch sử trên máy</string>
+    <string name="local_history">Xem lịch sử</string>
+    <string name="local_favorites">Tìm món yêu thích</string>
+    <string name="local_save_favorite">Lưu vào yêu thích</string>
 </resources>

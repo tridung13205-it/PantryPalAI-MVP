@@ -2,6 +2,8 @@ package vn.edu.pantrypal;
 
 import android.os.Bundle;
 import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
@@ -19,6 +21,7 @@ import vn.edu.pantrypal.data.auth.FirebaseAuthRepository;
 import vn.edu.pantrypal.data.auth.SessionManager;
 import vn.edu.pantrypal.data.auth.SessionSnapshot;
 import vn.edu.pantrypal.data.local.PantryPalDatabaseHelper;
+import vn.edu.pantrypal.data.local.LocalLibraryRepository;
 import vn.edu.pantrypal.data.local.SuggestionHistory;
 import vn.edu.pantrypal.data.local.SuggestionHistoryRepository;
 import vn.edu.pantrypal.data.remote.FirebaseAiCredentialsProvider;
@@ -27,11 +30,13 @@ import vn.edu.pantrypal.data.remote.SuggestionClientFactory;
 import vn.edu.pantrypal.data.remote.SuggestionContractMapper;
 import vn.edu.pantrypal.databinding.ActivityMainBinding;
 import vn.edu.pantrypal.ui.suggestion.SuggestionFlowViewModel;
+import vn.edu.pantrypal.ui.library.LocalLibraryViewModel;
 
 public final class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private AuthRepository authRepository;
     private SuggestionFlowViewModel suggestionViewModel;
+    private LocalLibraryViewModel localLibraryViewModel;
     private String currentUid;
 
     @Override
@@ -49,6 +54,7 @@ public final class MainActivity extends AppCompatActivity {
         authRepository = new FirebaseAuthRepository(
                 FirebaseAuth.getInstance(), new SessionManager());
         initializeSuggestionFlow();
+        initializeLocalLibrary();
         bindActions();
         authRepository.restoreSession().ifPresentOrElse(
                 this::renderSession, this::renderSignedOut);
@@ -78,6 +84,34 @@ public final class MainActivity extends AppCompatActivity {
         binding.emptyBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.resultsBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.detailBackButton.setOnClickListener(view -> suggestionViewModel.showResults());
+        binding.historyButton.setOnClickListener(view -> localLibraryViewModel.loadHistory());
+        binding.favoritesButton.setOnClickListener(view ->
+                localLibraryViewModel.loadFavorites(binding.localInput.getText().toString()));
+        binding.offlineRecommendButton.setOnClickListener(view ->
+                localLibraryViewModel.recommend(binding.localInput.getText().toString()));
+        binding.localFallbackButton.setOnClickListener(view -> {
+            SuggestionFlowViewModel.State online = suggestionViewModel.state().getValue();
+            if (online != null && online.request() != null) {
+                String inputs = String.join(", ", online.request().ingredients);
+                binding.localInput.setText(inputs);
+                localLibraryViewModel.recommend(inputs);
+            }
+        });
+        binding.localFavoriteButton.setOnClickListener(view -> {
+            LocalLibraryViewModel.State local = localLibraryViewModel.state().getValue();
+            if (local != null && local.detail() != null) {
+                localLibraryViewModel.setFavorite(local.detail().recipeId(), true);
+            }
+        });
+    }
+
+    private void initializeLocalLibrary() {
+        LocalLibraryRepository repository = new LocalLibraryRepository(
+                new PantryPalDatabaseHelper(this));
+        localLibraryViewModel = new ViewModelProvider(
+                this, new LocalLibraryViewModel.Factory(repository))
+                .get(LocalLibraryViewModel.class);
+        localLibraryViewModel.state().observe(this, this::renderLocalLibrary);
     }
 
     private void initializeSuggestionFlow() {
@@ -208,6 +242,7 @@ public final class MainActivity extends AppCompatActivity {
             resetSuggestionUi(binding);
         }
         currentUid = session.uid();
+        localLibraryViewModel.bindOwner(session.uid());
         binding.statusText.setText(session.canUseAi()
                 ? R.string.auth_verified : R.string.auth_unverified);
         binding.emailInput.setText(session.email());
@@ -222,11 +257,16 @@ public final class MainActivity extends AppCompatActivity {
         binding.signOutButton.setVisibility(View.VISIBLE);
         binding.onlineFlowContainer.setVisibility(
                 session.canUseAi() && suggestionViewModel != null ? View.VISIBLE : View.GONE);
+        binding.localLibraryContainer.setVisibility(View.VISIBLE);
     }
 
     private void renderSignedOut() {
         currentUid = null;
+        if (localLibraryViewModel != null) {
+            localLibraryViewModel.bindOwner(null);
+        }
         resetSuggestionUi(binding);
+        resetLocalUi();
         binding.statusText.setText(R.string.auth_signed_out);
         binding.emailInput.setEnabled(true);
         binding.passwordInput.setVisibility(View.VISIBLE);
@@ -237,6 +277,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.resendVerificationButton.setVisibility(View.GONE);
         binding.signOutButton.setVisibility(View.GONE);
         binding.onlineFlowContainer.setVisibility(View.GONE);
+        binding.localLibraryContainer.setVisibility(View.GONE);
         setAuthActionsEnabled(true);
     }
 
@@ -275,6 +316,7 @@ public final class MainActivity extends AppCompatActivity {
         binding.retrySuggestionButton.setVisibility(failure.retryable() ? View.VISIBLE : View.GONE);
         binding.localFallbackButton.setVisibility(
                 failure.canUseLocalHistory() ? View.VISIBLE : View.GONE);
+        binding.localFallbackButton.setEnabled(failure.canUseLocalHistory());
     }
 
     private void renderSuggestionResults(SuggestionFlowViewModel.State state) {
@@ -328,6 +370,122 @@ public final class MainActivity extends AppCompatActivity {
         binding.resultsContainer.setVisibility(View.GONE);
         binding.detailContainer.setVisibility(View.GONE);
         binding.homeContainer.setVisibility(View.VISIBLE);
+    }
+
+    private void renderLocalLibrary(LocalLibraryViewModel.State state) {
+        if (binding == null || state == null) {
+            return;
+        }
+        binding.localLoading.setVisibility(
+                state.screen() == LocalLibraryViewModel.Screen.LOADING ? View.VISIBLE : View.GONE);
+        binding.localResultList.removeAllViews();
+        binding.localDetailText.setText("");
+        binding.localFavoriteButton.setVisibility(View.GONE);
+        binding.localStatusText.setText(state.message());
+        switch (state.screen()) {
+            case HIDDEN -> resetLocalUi();
+            case LOADING -> binding.localStatusText.setText("Đang đọc dữ liệu trên máy…");
+            case EMPTY, ERROR -> binding.localStatusText.setText(state.message());
+            case HISTORY -> renderHistory(state);
+            case FAVORITES -> renderFavorites(state);
+            case OFFLINE -> renderOffline(state);
+            case DETAIL -> renderLocalDetail(state);
+        }
+    }
+
+    private void renderHistory(LocalLibraryViewModel.State state) {
+        binding.localStatusText.setText("Lịch sử gần đây");
+        for (LocalLibraryRepository.HistoryItem item : state.history()) {
+            TextView header = new TextView(this);
+            header.setText("Nguyên liệu: " + String.join(", ", item.inputs()));
+            binding.localResultList.addView(header);
+            for (LocalLibraryRepository.RecipeSummary recipe : item.recipes()) {
+                Button open = new Button(this);
+                open.setText(recipe.title());
+                open.setOnClickListener(view ->
+                        localLibraryViewModel.showRecipe(recipe.recipeId()));
+                binding.localResultList.addView(open);
+            }
+            Button delete = new Button(this);
+            delete.setText("Xóa");
+            delete.setOnClickListener(view -> new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setMessage("Xóa lượt lịch sử này? Món yêu thích vẫn được giữ.")
+                    .setNegativeButton("Hủy", null)
+                    .setPositiveButton("Xóa", (dialog, which) ->
+                            localLibraryViewModel.deleteSession(item.sessionId()))
+                    .show());
+            binding.localResultList.addView(delete);
+        }
+    }
+
+    private void renderFavorites(LocalLibraryViewModel.State state) {
+        binding.localStatusText.setText("Món yêu thích");
+        for (LocalLibraryRepository.RecipeSummary recipe : state.favorites()) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            Button open = new Button(this);
+            open.setText(recipe.title());
+            open.setOnClickListener(view -> localLibraryViewModel.showRecipe(recipe.recipeId()));
+            Button remove = new Button(this);
+            remove.setText("Bỏ thích");
+            remove.setOnClickListener(view ->
+                    localLibraryViewModel.setFavorite(recipe.recipeId(), false));
+            row.addView(open, new LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            row.addView(remove);
+            binding.localResultList.addView(row);
+        }
+    }
+
+    private void renderOffline(LocalLibraryViewModel.State state) {
+        binding.localStatusText.setText("Nguồn: LOCAL_HISTORY — không gọi mạng");
+        for (LocalLibraryRepository.OfflineResult result : state.offline()) {
+            Button open = new Button(this);
+            String missing = result.match().missingNames().isEmpty()
+                    ? "đủ nguyên liệu" : "thiếu " + String.join(", ", result.match().missingNames());
+            open.setText(result.recipe().title() + " · " + missing);
+            open.setOnClickListener(view -> localLibraryViewModel.showOfflineResult(result));
+            binding.localResultList.addView(open);
+        }
+    }
+
+    private void renderLocalDetail(LocalLibraryViewModel.State state) {
+        SuggestionHistory.Recipe recipe = state.detail();
+        if (recipe == null) {
+            return;
+        }
+        StringBuilder text = new StringBuilder(recipe.title()).append("\n\n");
+        if (state.offlineDetail() != null) {
+            text.append("Nguồn lượt gợi ý: LOCAL_HISTORY\n")
+                    .append("Đã có: ")
+                    .append(String.join(", ", state.offlineDetail().match().matchedNames()))
+                    .append("\nCần bổ sung: ")
+                    .append(state.offlineDetail().match().missingNames().isEmpty()
+                            ? "Không" : String.join(", ",
+                                    state.offlineDetail().match().missingNames()))
+                    .append("\n\n");
+        }
+        for (SuggestionHistory.Ingredient ingredient : recipe.ingredients()) {
+            text.append("• ").append(ingredient.displayName()).append('\n');
+        }
+        text.append("\nCách làm:\n");
+        for (int index = 0; index < recipe.steps().size(); index++) {
+            text.append(index + 1).append(". ").append(recipe.steps().get(index)).append('\n');
+        }
+        binding.localDetailText.setText(text.toString());
+        binding.localFavoriteButton.setVisibility(View.VISIBLE);
+    }
+
+    private void resetLocalUi() {
+        if (binding == null) {
+            return;
+        }
+        binding.localInput.setText("");
+        binding.localStatusText.setText("");
+        binding.localDetailText.setText("");
+        binding.localFavoriteButton.setVisibility(View.GONE);
+        binding.localResultList.removeAllViews();
+        binding.localLoading.setVisibility(View.GONE);
     }
 
     private void setBusy(boolean busy) {
