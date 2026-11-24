@@ -36,7 +36,7 @@ public final class SuggestionHistory {
     public record Recipe(
             String recipeId,
             String title,
-            int cookTimeMinutes,
+            Integer cookTimeMinutes,
             int servings,
             String sourceType,
             long generatedAt,
@@ -45,7 +45,8 @@ public final class SuggestionHistory {
         public Recipe {
             requireText(recipeId, "recipeId");
             requireText(title, "title");
-            if (cookTimeMinutes < 1 || cookTimeMinutes > 1440) {
+            if (cookTimeMinutes != null
+                    && (cookTimeMinutes < 1 || cookTimeMinutes > 1440)) {
                 throw new IllegalArgumentException("cookTimeMinutes out of range");
             }
             if (servings < 1 || servings > 6) {

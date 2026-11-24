@@ -121,6 +121,30 @@ public final class SuggestionHistoryRepositoryTest {
                 "recipe_snapshots", "owner_uid=? AND recipe_id=?", "owner-a", "recipe-0"));
     }
 
+    @Test
+    public void persistsNullableCookTimeFromApiContract() {
+        SuggestionHistory.Recipe recipe = new SuggestionHistory.Recipe(
+                "recipe-null-time", "Món chưa rõ thời gian", null, 2,
+                "AI_GENERATED", NOW,
+                List.of(ingredient("ingredient-null-time", "trung")),
+                List.of("Nấu chín kỹ"));
+        SuggestionHistory.Session session = new SuggestionHistory.Session(
+                "session-null-time", "request-null-time", NOW, 2,
+                List.of(new SuggestionHistory.Input("trung", "Trứng")),
+                List.of(recipe));
+
+        assertTrue(repository.save("owner-a", session, NOW));
+        try (Cursor cursor = database.query(
+                "recipe_snapshots",
+                new String[] {"cook_time_minutes"},
+                "owner_uid=? AND recipe_id=?",
+                new String[] {"owner-a", "recipe-null-time"},
+                null, null, null)) {
+            assertTrue(cursor.moveToFirst());
+            assertTrue(cursor.isNull(0));
+        }
+    }
+
     private static SuggestionHistory.Session session(
             String sessionId, String requestId, String recipeId, long createdAt) {
         SuggestionHistory.Recipe recipe = new SuggestionHistory.Recipe(

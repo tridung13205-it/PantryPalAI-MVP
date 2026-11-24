@@ -68,7 +68,11 @@ public final class SuggestionHistoryRepository {
         snapshot.put("owner_uid", ownerUid);
         snapshot.put("recipe_id", recipe.recipeId());
         snapshot.put("title", recipe.title());
-        snapshot.put("cook_time_minutes", recipe.cookTimeMinutes());
+        if (recipe.cookTimeMinutes() == null) {
+            snapshot.putNull("cook_time_minutes");
+        } else {
+            snapshot.put("cook_time_minutes", recipe.cookTimeMinutes());
+        }
         snapshot.put("servings", recipe.servings());
         snapshot.put("source_type", recipe.sourceType());
         snapshot.put("generated_at", recipe.generatedAt());
