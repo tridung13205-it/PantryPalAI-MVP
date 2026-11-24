@@ -10,6 +10,25 @@ from app.config import get_settings
 from app.policy.errors import PolicyError
 
 
+def policy_error_response(exc: PolicyError, request_id: str) -> JSONResponse:
+    headers = {"X-Request-ID": request_id}
+    if exc.retry_after_seconds is not None:
+        headers["Retry-After"] = str(exc.retry_after_seconds)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "request_id": request_id,
+            "error": {
+                "code": exc.code.value,
+                "message": exc.message,
+                "retryable": exc.retryable,
+                "retry_after_seconds": exc.retry_after_seconds,
+            },
+        },
+        headers=headers,
+    )
+
+
 def create_app() -> FastAPI:
     settings = get_settings()
     application = FastAPI(
@@ -40,23 +59,7 @@ def create_app() -> FastAPI:
 
     @application.exception_handler(PolicyError)
     async def handle_policy_error(request: Request, exc: PolicyError) -> JSONResponse:
-        request_id = str(uuid4())
-        headers = {"X-Request-ID": request_id}
-        if exc.retry_after_seconds is not None:
-            headers["Retry-After"] = str(exc.retry_after_seconds)
-        return JSONResponse(
-            status_code=exc.status_code,
-            content={
-                "request_id": request_id,
-                "error": {
-                    "code": exc.code.value,
-                    "message": exc.message,
-                    "retryable": exc.retryable,
-                    "retry_after_seconds": exc.retry_after_seconds,
-                },
-            },
-            headers=headers,
-        )
+        return policy_error_response(exc, str(uuid4()))
 
     application.include_router(health_router)
     application.include_router(usage_router)

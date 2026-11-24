@@ -10,3 +10,12 @@ class PolicyError(Exception):
     status_code: int
     retryable: bool = False
     retry_after_seconds: int | None = None
+
+
+def database_service_unavailable() -> PolicyError:
+    return PolicyError(
+        ErrorCode.SERVICE_UNAVAILABLE,
+        "Database policy service is temporarily unavailable",
+        503,
+        retryable=True,
+    )

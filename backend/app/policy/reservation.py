@@ -1,19 +1,22 @@
 import json
 from collections.abc import Callable
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from hashlib import sha256
+from math import ceil
 from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.db.models import AiRequest, UsageCounter
-from app.policy.errors import PolicyError
+from app.policy.errors import PolicyError, database_service_unavailable
 from app.schemas.v1 import ErrorCode
 
 
@@ -44,6 +47,12 @@ class UsageSnapshot:
     recognition_cost_units: int
     suggestion_cost_units: int
     resets_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class CleanupResult:
+    deleted_requests: int
+    deleted_counters: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -107,7 +116,7 @@ class RequestReservationService:
         pending_error: PolicyError | None = None
         reservation: Reservation | None = None
 
-        with self._session_factory() as session, session.begin():
+        with _translate_database_errors(), self._session_factory() as session, session.begin():
             inserted_request_id = session.execute(
                 insert(AiRequest)
                 .values(
@@ -118,8 +127,10 @@ class RequestReservationService:
                     request_hash=request_hash,
                     status="IN_PROGRESS",
                     created_at=now,
-                    deadline_at=now + timedelta(seconds=self._settings.request_deadline_seconds),
-                    expires_at=now + timedelta(seconds=self._settings.idempotency_ttl_seconds),
+                    deadline_at=(
+                        now + timedelta(seconds=self._settings.request_deadline_seconds)
+                    ),
+                    expires_at=(now + timedelta(seconds=self._settings.idempotency_ttl_seconds)),
                 )
                 .on_conflict_do_nothing(
                     index_elements=[AiRequest.uid, AiRequest.idempotency_key]
@@ -161,7 +172,7 @@ class RequestReservationService:
     ) -> None:
         if status not in {"SUCCEEDED", "FAILED"}:
             raise ValueError("completion status must be SUCCEEDED or FAILED")
-        with self._session_factory() as session, session.begin():
+        with _translate_database_errors(), self._session_factory() as session, session.begin():
             request = session.execute(
                 select(AiRequest)
                 .where(
@@ -180,7 +191,7 @@ class RequestReservationService:
     def get_usage(self, uid: str) -> UsageSnapshot:
         now = _as_utc(self._clock())
         start = utc_day_start(now)
-        with self._session_factory() as session:
+        with _translate_database_errors(), self._session_factory() as session:
             counter = session.execute(
                 select(UsageCounter.used_units, UsageCounter.limit_units).where(
                     UsageCounter.scope_key == f"user:{uid}:ai",
@@ -198,6 +209,18 @@ class RequestReservationService:
             suggestion_cost_units=self._settings.suggestion_cost_units,
             resets_at=start + timedelta(days=1),
         )
+
+    def cleanup_expired(self) -> CleanupResult:
+        now = _as_utc(self._clock())
+        counter_cutoff = now - timedelta(days=7)
+        with _translate_database_errors(), self._session_factory() as session, session.begin():
+            deleted_requests = session.execute(
+                delete(AiRequest).where(AiRequest.expires_at <= now)
+            ).rowcount
+            deleted_counters = session.execute(
+                delete(UsageCounter).where(UsageCounter.window_start < counter_cutoff)
+            ).rowcount
+        return CleanupResult(deleted_requests or 0, deleted_counters or 0)
 
     def _classify_existing(
         self,
@@ -299,8 +322,8 @@ class RequestReservationService:
             if operation == Operation.RECOGNIZE
             else self._settings.suggestion_cost_units
         )
-        day_retry = max(1, int((day + timedelta(days=1) - now).total_seconds()))
-        minute_retry = max(1, int((minute + timedelta(minutes=1) - now).total_seconds()))
+        day_retry = max(1, ceil((day + timedelta(days=1) - now).total_seconds()))
+        minute_retry = max(1, ceil((minute + timedelta(minutes=1) - now).total_seconds()))
         return [
             _CounterSpec(
                 "global:ai",
@@ -336,3 +359,11 @@ def _as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         raise ValueError("clock must return a timezone-aware datetime")
     return value.astimezone(UTC)
+
+
+@contextmanager
+def _translate_database_errors() -> Any:
+    try:
+        yield
+    except SQLAlchemyError:
+        raise database_service_unavailable() from None

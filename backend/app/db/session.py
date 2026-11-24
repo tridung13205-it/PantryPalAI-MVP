@@ -1,10 +1,12 @@
 from collections.abc import Generator
 from functools import lru_cache
 
-from sqlalchemy import Engine, create_engine
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import get_settings
+from app.policy.errors import database_service_unavailable
 
 
 @lru_cache
@@ -23,3 +25,12 @@ def get_session_factory() -> sessionmaker[Session]:
 def get_db_session() -> Generator[Session, None, None]:
     with get_session_factory()() as session:
         yield session
+
+
+def check_database_readiness(engine: Engine | None = None) -> None:
+    try:
+        selected_engine = engine or get_engine()
+        with selected_engine.connect() as connection:
+            connection.execute(text("SELECT 1")).scalar_one()
+    except (RuntimeError, SQLAlchemyError):
+        raise database_service_unavailable() from None

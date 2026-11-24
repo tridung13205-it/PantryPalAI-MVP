@@ -113,6 +113,92 @@ def test_same_key_with_different_payload_conflicts(
     assert raised.value.code == ErrorCode.IDEMPOTENCY_CONFLICT
 
 
+def test_same_key_with_different_operation_conflicts(
+    session_factory: sessionmaker[Session], now: datetime
+) -> None:
+    service = RequestReservationService(session_factory, settings(), lambda: now)
+    key = uuid4()
+    same_hash = "a" * 64
+    service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=same_hash,
+    )
+
+    with pytest.raises(PolicyError) as raised:
+        service.reserve(
+            uid="user-a",
+            idempotency_key=key,
+            operation=Operation.RECOGNIZE,
+            request_hash=same_hash,
+        )
+
+    assert raised.value.code == ErrorCode.IDEMPOTENCY_CONFLICT
+
+
+def test_failed_request_replays_stored_error_without_new_quota(
+    session_factory: sessionmaker[Session], now: datetime
+) -> None:
+    service = RequestReservationService(session_factory, settings(), lambda: now)
+    key = uuid4()
+    request_hash = canonical_request_hash(Operation.SUGGEST, {"ingredients": ["egg"]})
+    first = service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+    service.complete(
+        uid="user-a",
+        idempotency_key=key,
+        status="FAILED",
+        http_status=502,
+        response_json={"error": {"code": "AI_UPSTREAM_ERROR"}},
+        error_code="AI_UPSTREAM_ERROR",
+    )
+
+    replay = service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+
+    assert replay.kind == ReservationKind.REPLAY
+    assert replay.request_id == first.request_id
+    assert replay.http_status == 502
+    assert replay.error_code == "AI_UPSTREAM_ERROR"
+    with session_factory() as session:
+        counters = session.scalars(select(UsageCounter)).all()
+    assert sorted(counter.used_units for counter in counters) == [1, 1, 1]
+
+
+def test_fresh_in_progress_request_returns_retry_after(
+    session_factory: sessionmaker[Session], now: datetime
+) -> None:
+    service = RequestReservationService(session_factory, settings(), lambda: now)
+    key = uuid4()
+    request_hash = canonical_request_hash(Operation.SUGGEST, {"ingredients": ["egg"]})
+    service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+
+    with pytest.raises(PolicyError) as raised:
+        service.reserve(
+            uid="user-a",
+            idempotency_key=key,
+            operation=Operation.SUGGEST,
+            request_hash=request_hash,
+        )
+
+    assert raised.value.code == ErrorCode.REQUEST_IN_PROGRESS
+    assert raised.value.retry_after_seconds == 2
+
+
 def test_two_concurrent_requests_with_same_key_create_one_reservation(
     session_factory: sessionmaker[Session], now: datetime
 ) -> None:
@@ -276,3 +362,71 @@ def test_usage_snapshot_is_scoped_to_authenticated_uid(
 
     assert snapshot.used_units == 3
     assert snapshot.remaining_units == 17
+
+
+def test_same_idempotency_key_is_isolated_by_uid(
+    session_factory: sessionmaker[Session], now: datetime
+) -> None:
+    service = RequestReservationService(session_factory, settings(), lambda: now)
+    key = uuid4()
+    request_hash = canonical_request_hash(Operation.SUGGEST, {"ingredients": ["egg"]})
+
+    first = service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+    second = service.reserve(
+        uid="user-b",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+
+    assert first.kind == ReservationKind.NEW
+    assert second.kind == ReservationKind.NEW
+    assert first.request_id != second.request_id
+    with session_factory() as session:
+        requests = session.scalars(
+            select(AiRequest).where(AiRequest.idempotency_key == key)
+        ).all()
+    assert {request.uid for request in requests} == {"user-a", "user-b"}
+
+
+def test_cleanup_removes_expired_requests_and_old_counters_then_allows_new_reservation(
+    session_factory: sessionmaker[Session], now: datetime
+) -> None:
+    current = [now]
+    service = RequestReservationService(session_factory, settings(), lambda: current[0])
+    key = uuid4()
+    request_hash = canonical_request_hash(Operation.SUGGEST, {"ingredients": ["egg"]})
+    service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+    with session_factory.begin() as session:
+        session.add(
+            UsageCounter(
+                scope_key="cleanup:old",
+                window_start=now - timedelta(days=8),
+                window_seconds=86400,
+                used_units=1,
+                limit_units=10,
+            )
+        )
+
+    current[0] = now + timedelta(days=1)
+    result = service.cleanup_expired()
+    replacement = service.reserve(
+        uid="user-a",
+        idempotency_key=key,
+        operation=Operation.SUGGEST,
+        request_hash=request_hash,
+    )
+
+    assert result.deleted_requests == 1
+    assert result.deleted_counters == 1
+    assert replacement.kind == ReservationKind.NEW
