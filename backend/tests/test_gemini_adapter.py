@@ -43,9 +43,13 @@ class FakeAsyncClient:
     def __init__(self, captured: dict[str, Any]) -> None:
         self.models = FakeModels(captured)
         self.closed = False
+        self._captured = captured
 
     async def aclose(self) -> None:
         self.closed = True
+        close_error = self._captured.get("close_error")
+        if isinstance(close_error, BaseException):
+            raise close_error
 
 
 class FakeClient:
@@ -120,3 +124,15 @@ def test_cancellation_is_not_converted_to_upstream_error(monkeypatch: Any) -> No
 
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(provider().suggest(["Trứng"], 2, 1))
+
+
+def test_client_close_failure_does_not_hide_valid_response(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {"close_error": RuntimeError("close failed")}
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+
+    result = asyncio.run(provider().suggest(["Trứng"], 2, 1))
+
+    assert result.recipes[0].title == "Trứng hấp"

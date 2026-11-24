@@ -1,5 +1,6 @@
 import asyncio
 import json
+from contextlib import suppress
 
 import httpx2
 from google import genai
@@ -93,4 +94,6 @@ class GeminiRecipeAiProvider:
         except Exception as exc:
             raise AiProviderUpstreamError() from exc
         finally:
-            await client.aio.aclose()
+            with suppress(Exception):
+                async with asyncio.timeout(min(5.0, self._connect_timeout_seconds)):
+                    await client.aio.aclose()
