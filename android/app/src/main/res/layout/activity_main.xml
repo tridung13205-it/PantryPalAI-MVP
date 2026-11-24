@@ -195,7 +195,6 @@
                     android:id="@+id/localFallbackButton"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:enabled="false"
                     android:text="@string/suggestion_local_fallback"
                     android:visibility="gone" />
 
@@ -270,6 +269,77 @@
                     android:layout_height="wrap_content"
                     android:text="@string/suggestion_back_results" />
             </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/localLibraryContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/local_library_title"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+            <EditText
+                android:id="@+id/localInput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/local_input_hint"
+                android:inputType="textCapSentences|textMultiLine" />
+
+            <Button
+                android:id="@+id/offlineRecommendButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/local_recommend" />
+
+            <Button
+                android:id="@+id/historyButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/local_history" />
+
+            <Button
+                android:id="@+id/favoritesButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/local_favorites" />
+
+            <ProgressBar
+                android:id="@+id/localLoading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/localStatusText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <LinearLayout
+                android:id="@+id/localResultList"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/localDetailText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textIsSelectable="true" />
+
+            <Button
+                android:id="@+id/localFavoriteButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/local_save_favorite"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
