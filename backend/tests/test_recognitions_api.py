@@ -60,6 +60,23 @@ async def post(
         )
 
 
+async def post_malformed(service: StubService) -> Any:
+    app = create_app()
+    app.dependency_overrides[require_verified_user] = lambda: AuthenticatedUser(uid="user-a")
+    app.dependency_overrides[require_app_check] = lambda: None
+    app.dependency_overrides[get_recognition_service] = lambda: service
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        return await client.post(
+            "/v1/ingredient-recognitions",
+            headers={
+                "Idempotency-Key": KEY,
+                "Content-Type": "multipart/form-data; boundary=broken",
+            },
+            content=b"--broken\r\ninvalid",
+        )
+
+
 def test_endpoint_accepts_exactly_one_valid_image() -> None:
     service = StubService()
     raw = png_bytes()
@@ -99,3 +116,61 @@ def test_endpoint_rejects_extra_field_and_spoofed_mime() -> None:
     assert spoofed.status_code == 415
     assert spoofed.json()["error"]["code"] == "UNSUPPORTED_MEDIA_TYPE"
     assert spoofed_service.calls == []
+
+
+def test_endpoint_rejects_multiple_files_fields_and_malformed_multipart() -> None:
+    multiple_service = StubService()
+    multiple = asyncio.run(
+        post(
+            multiple_service,
+            files=[
+                ("image", ("one.png", png_bytes(), "image/png")),
+                ("image", ("two.png", png_bytes(), "image/png")),
+            ],
+        )
+    )
+    assert multiple.status_code == 400
+    assert multiple.json()["error"]["code"] == "INVALID_REQUEST"
+    assert multiple_service.calls == []
+
+    field_service = StubService()
+    field = asyncio.run(
+        post(
+            field_service,
+            files=[("image", ("one.png", png_bytes(), "image/png"))],
+            data={"note": "not allowed"},
+        )
+    )
+    assert field.status_code == 400
+    assert field.json()["error"]["code"] == "INVALID_REQUEST"
+    assert field_service.calls == []
+
+    malformed_service = StubService()
+    malformed = asyncio.run(post_malformed(malformed_service))
+    assert malformed.status_code == 400
+    assert malformed.json()["error"]["code"] == "INVALID_REQUEST"
+    assert "multipart" in malformed.json()["error"]["message"].lower()
+    assert malformed_service.calls == []
+
+
+def test_endpoint_enforces_two_mib_file_boundary() -> None:
+    valid_png = png_bytes()
+    exact = valid_png + b"\x00" * (2 * 1024 * 1024 - len(valid_png))
+    exact_service = StubService()
+    exact_response = asyncio.run(
+        post(exact_service, files=[("image", ("exact.png", exact, "image/png"))])
+    )
+    assert exact_response.status_code == 200
+    assert exact_service.calls[0]["raw_image_bytes"] == exact
+
+    oversized_service = StubService()
+    oversized = exact + b"\x00"
+    oversized_response = asyncio.run(
+        post(
+            oversized_service,
+            files=[("image", ("oversized.png", oversized, "image/png"))],
+        )
+    )
+    assert oversized_response.status_code == 413
+    assert oversized_response.json()["error"]["code"] == "PAYLOAD_TOO_LARGE"
+    assert oversized_service.calls == []
