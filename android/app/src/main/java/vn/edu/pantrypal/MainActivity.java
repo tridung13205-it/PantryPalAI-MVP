@@ -1,9 +1,14 @@
 package vn.edu.pantrypal;
 
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.PickVisualMediaRequest;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.google.firebase.FirebaseApp;
@@ -12,6 +17,8 @@ import com.google.firebase.auth.FirebaseAuth;
 
 import android.widget.Button;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Locale;
 
 import vn.edu.pantrypal.data.auth.AuthRepository;
@@ -21,17 +28,26 @@ import vn.edu.pantrypal.data.auth.SessionSnapshot;
 import vn.edu.pantrypal.data.local.PantryPalDatabaseHelper;
 import vn.edu.pantrypal.data.local.SuggestionHistory;
 import vn.edu.pantrypal.data.local.SuggestionHistoryRepository;
+import vn.edu.pantrypal.data.image.ImagePreparer;
 import vn.edu.pantrypal.data.remote.FirebaseAiCredentialsProvider;
+import vn.edu.pantrypal.data.remote.ImageRecognitionRepository;
 import vn.edu.pantrypal.data.remote.OnlineSuggestionRepository;
+import vn.edu.pantrypal.data.remote.RecognitionContractMapper;
 import vn.edu.pantrypal.data.remote.SuggestionClientFactory;
 import vn.edu.pantrypal.data.remote.SuggestionContractMapper;
 import vn.edu.pantrypal.databinding.ActivityMainBinding;
 import vn.edu.pantrypal.ui.suggestion.SuggestionFlowViewModel;
+import vn.edu.pantrypal.ui.photo.PhotoFlowViewModel;
 
 public final class MainActivity extends AppCompatActivity {
     private ActivityMainBinding binding;
     private AuthRepository authRepository;
     private SuggestionFlowViewModel suggestionViewModel;
+    private PhotoFlowViewModel photoViewModel;
+    private ImagePreparer imagePreparer;
+    private ActivityResultLauncher<PickVisualMediaRequest> photoPicker;
+    private ActivityResultLauncher<Uri> cameraCapture;
+    private Uri pendingCameraUri;
     private String currentUid;
 
     @Override
@@ -39,6 +55,11 @@ public final class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         binding = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
+        registerPhotoLaunchers();
+        if (savedInstanceState != null) {
+            String pending = savedInstanceState.getString("pendingCameraUri");
+            if (pending != null) pendingCameraUri = Uri.parse(pending);
+        }
 
         if (FirebaseApp.getApps(this).isEmpty()) {
             binding.statusText.setText(R.string.auth_config_required);
@@ -49,6 +70,7 @@ public final class MainActivity extends AppCompatActivity {
         authRepository = new FirebaseAuthRepository(
                 FirebaseAuth.getInstance(), new SessionManager());
         initializeSuggestionFlow();
+        initializePhotoFlow();
         bindActions();
         authRepository.restoreSession().ifPresentOrElse(
                 this::renderSession, this::renderSignedOut);
@@ -63,6 +85,7 @@ public final class MainActivity extends AppCompatActivity {
             if (suggestionViewModel != null) {
                 suggestionViewModel.clearAccount();
             }
+            if (photoViewModel != null) photoViewModel.clearAccount();
             currentUid = null;
             resetSuggestionUi(binding);
             authRepository.signOut();
@@ -78,6 +101,14 @@ public final class MainActivity extends AppCompatActivity {
         binding.emptyBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.resultsBackButton.setOnClickListener(view -> suggestionViewModel.backToHome());
         binding.detailBackButton.setOnClickListener(view -> suggestionViewModel.showResults());
+        binding.pickPhotoButton.setOnClickListener(view -> photoPicker.launch(
+                new PickVisualMediaRequest.Builder()
+                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
+                        .build()));
+        binding.cameraPhotoButton.setOnClickListener(view -> launchCamera());
+        binding.recognizePhotoButton.setOnClickListener(view -> photoViewModel.recognize());
+        binding.removePhotoButton.setOnClickListener(view -> photoViewModel.remove());
+        binding.useRecognizedButton.setOnClickListener(view -> useRecognizedIngredients());
     }
 
     private void initializeSuggestionFlow() {
@@ -96,6 +127,101 @@ public final class MainActivity extends AppCompatActivity {
         } catch (RuntimeException error) {
             binding.statusText.setText(R.string.suggestion_api_not_configured);
             binding.onlineFlowContainer.setVisibility(View.GONE);
+        }
+    }
+
+    private void initializePhotoFlow() {
+        try {
+            imagePreparer = new ImagePreparer(this);
+            ImageRecognitionRepository repository = new ImageRecognitionRepository(
+                    SuggestionClientFactory.createRecognition(BuildConfig.API_BASE_URL),
+                    new FirebaseAiCredentialsProvider(
+                            FirebaseAuth.getInstance(), FirebaseAppCheck.getInstance()),
+                    new RecognitionContractMapper());
+            photoViewModel = new ViewModelProvider(
+                    this, new PhotoFlowViewModel.Factory(imagePreparer, repository))
+                    .get(PhotoFlowViewModel.class);
+            photoViewModel.state().observe(this, this::renderPhotoState);
+        } catch (RuntimeException error) {
+            binding.pickPhotoButton.setEnabled(false);
+            binding.cameraPhotoButton.setEnabled(false);
+        }
+    }
+
+    private void registerPhotoLaunchers() {
+        photoPicker = registerForActivityResult(
+                new ActivityResultContracts.PickVisualMedia(), uri -> {
+                    if (uri != null && photoViewModel != null) photoViewModel.select(uri);
+                });
+        cameraCapture = registerForActivityResult(
+                new ActivityResultContracts.TakePicture(), captured -> {
+                    Uri uri = pendingCameraUri;
+                    pendingCameraUri = null;
+                    if (captured && uri != null && photoViewModel != null) {
+                        photoViewModel.select(uri);
+                    }
+                });
+    }
+
+    private void launchCamera() {
+        if (imagePreparer == null || photoViewModel == null) return;
+        try {
+            File output = imagePreparer.newCameraFile();
+            pendingCameraUri = FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", output);
+            cameraCapture.launch(pendingCameraUri);
+        } catch (IOException | RuntimeException error) {
+            binding.statusText.setText(R.string.photo_camera_error);
+        }
+    }
+
+    private void useRecognizedIngredients() {
+        String ingredients = binding.recognizedIngredientsInput.getText().toString().trim();
+        if (ingredients.isEmpty()) {
+            binding.recognizedIngredientsInput.setError(getString(R.string.photo_empty_result));
+            return;
+        }
+        binding.ingredientsInput.setText(ingredients);
+        photoViewModel.remove();
+        prepareSuggestion();
+    }
+
+    private void renderPhotoState(PhotoFlowViewModel.State state) {
+        if (binding == null || state == null) return;
+        boolean idle = state.screen() == PhotoFlowViewModel.Screen.IDLE;
+        binding.photoPanel.setVisibility(idle ? View.GONE : View.VISIBLE);
+        if (idle) return;
+        boolean busy = state.screen() == PhotoFlowViewModel.Screen.PREPARING
+                || state.screen() == PhotoFlowViewModel.Screen.RECOGNIZING;
+        binding.photoProgress.setVisibility(busy ? View.VISIBLE : View.GONE);
+        binding.photoPreview.setVisibility(state.image() == null ? View.GONE : View.VISIBLE);
+        if (state.image() != null) {
+            binding.photoPreview.setImageURI(Uri.fromFile(state.image().file()));
+        }
+        binding.recognizePhotoButton.setVisibility(
+                state.image() != null && !busy
+                        && state.screen() != PhotoFlowViewModel.Screen.CONFIRM
+                        ? View.VISIBLE : View.GONE);
+        binding.removePhotoButton.setVisibility(busy ? View.GONE : View.VISIBLE);
+        binding.recognizedIngredientsInput.setVisibility(
+                state.screen() == PhotoFlowViewModel.Screen.CONFIRM ? View.VISIBLE : View.GONE);
+        binding.useRecognizedButton.setVisibility(
+                state.screen() == PhotoFlowViewModel.Screen.CONFIRM ? View.VISIBLE : View.GONE);
+        if (state.screen() == PhotoFlowViewModel.Screen.CONFIRM) {
+            binding.recognizedIngredientsInput.setText(String.join(", ", state.ingredients()));
+            binding.photoStatusText.setText(state.ingredients().isEmpty()
+                    ? R.string.photo_empty_result : R.string.photo_confirm_result);
+        } else if (state.screen() == PhotoFlowViewModel.Screen.ERROR) {
+            String requestId = state.requestId() == null ? "" : "\nMã yêu cầu: " + state.requestId();
+            binding.photoStatusText.setText(state.message() + requestId);
+            binding.recognizePhotoButton.setText(R.string.photo_retry);
+        } else if (state.screen() == PhotoFlowViewModel.Screen.RECOGNIZING) {
+            binding.photoStatusText.setText(R.string.photo_recognizing);
+        } else if (state.screen() == PhotoFlowViewModel.Screen.PREPARING) {
+            binding.photoStatusText.setText(R.string.photo_preparing);
+        } else {
+            binding.photoStatusText.setText(R.string.photo_preview_ready);
+            binding.recognizePhotoButton.setText(R.string.photo_recognize);
         }
     }
 
@@ -206,6 +332,7 @@ public final class MainActivity extends AppCompatActivity {
                 suggestionViewModel.clearAccount();
             }
             resetSuggestionUi(binding);
+            if (photoViewModel != null) photoViewModel.clearAccount();
         }
         currentUid = session.uid();
         binding.statusText.setText(session.canUseAi()
@@ -363,6 +490,14 @@ public final class MainActivity extends AppCompatActivity {
     protected void onDestroy() {
         binding = null;
         super.onDestroy();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        if (pendingCameraUri != null) {
+            outState.putString("pendingCameraUri", pendingCameraUri.toString());
+        }
+        super.onSaveInstanceState(outState);
     }
 
     private record Credentials(String email, String password) {}

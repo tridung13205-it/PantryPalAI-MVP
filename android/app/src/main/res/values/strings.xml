@@ -34,4 +34,18 @@
     <string name="suggestion_empty">Không tìm thấy món phù hợp. Hãy đổi nguyên liệu và thử lại.</string>
     <string name="suggestion_invalid_input">Nhập 1–20 nguyên liệu và khẩu phần từ 1 đến 6.</string>
     <string name="suggestion_api_not_configured">Chưa cấu hình địa chỉ backend cho bản phát hành.</string>
+    <string name="photo_pick">Chọn ảnh nguyên liệu</string>
+    <string name="photo_camera">Chụp ảnh nguyên liệu</string>
+    <string name="photo_preview">Ảnh nguyên liệu đã chọn</string>
+    <string name="photo_recognize">Nhận diện nguyên liệu</string>
+    <string name="photo_remove">Bỏ ảnh</string>
+    <string name="photo_ingredients_hint">Kiểm tra và chỉnh sửa nguyên liệu nhận diện</string>
+    <string name="photo_use_ingredients">Dùng nguyên liệu này</string>
+    <string name="photo_camera_error">Không thể mở camera.</string>
+    <string name="photo_empty_result">Không nhận diện được nguyên liệu. Bạn có thể nhập thủ công.</string>
+    <string name="photo_confirm_result">Xác nhận nguyên liệu trước khi gợi ý món.</string>
+    <string name="photo_retry">Thử nhận diện lại</string>
+    <string name="photo_recognizing">Đang nhận diện nguyên liệu…</string>
+    <string name="photo_preparing">Đang chuẩn bị ảnh…</string>
+    <string name="photo_preview_ready">Kiểm tra ảnh rồi bấm nhận diện.</string>
 </resources>

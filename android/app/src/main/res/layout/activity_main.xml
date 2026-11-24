@@ -98,6 +98,18 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <Button
+                    android:id="@+id/pickPhotoButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/photo_pick" />
+
+                <Button
+                    android:id="@+id/cameraPhotoButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/photo_camera" />
+
                 <EditText
                     android:id="@+id/ingredientsInput"
                     android:layout_width="match_parent"
@@ -122,6 +134,62 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/suggestion_continue" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/photoPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:id="@+id/photoProgress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:visibility="gone" />
+
+                <ImageView
+                    android:id="@+id/photoPreview"
+                    android:layout_width="match_parent"
+                    android:layout_height="200dp"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/photo_preview"
+                    android:scaleType="centerInside"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/photoStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <Button
+                    android:id="@+id/recognizePhotoButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/photo_recognize"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/removePhotoButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/photo_remove" />
+
+                <EditText
+                    android:id="@+id/recognizedIngredientsInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:hint="@string/photo_ingredients_hint"
+                    android:inputType="textCapSentences|textMultiLine"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/useRecognizedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/photo_use_ingredients"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <LinearLayout

@@ -12,6 +12,14 @@ public final class SuggestionClientFactory {
     private SuggestionClientFactory() {}
 
     public static SuggestionApi create(String baseUrl) {
+        return retrofit(baseUrl).create(SuggestionApi.class);
+    }
+
+    public static RecognitionApi createRecognition(String baseUrl) {
+        return retrofit(baseUrl).create(RecognitionApi.class);
+    }
+
+    private static Retrofit retrofit(String baseUrl) {
         if (baseUrl == null || baseUrl.isBlank()) {
             throw new IllegalStateException("PANTRYPAL_API_BASE_URL is not configured");
         }
@@ -27,7 +35,6 @@ public final class SuggestionClientFactory {
                 .baseUrl(baseUrl)
                 .client(client)
                 .addConverterFactory(MoshiConverterFactory.create(moshi).failOnUnknown())
-                .build()
-                .create(SuggestionApi.class);
+                .build();
     }
 }
