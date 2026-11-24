@@ -9,6 +9,7 @@ from app.api.suggestions import router as suggestions_router
 from app.api.usage import router as usage_router
 from app.auth.errors import AuthenticationError
 from app.config import get_settings
+from app.middleware.body_limit import RequestBodyLimitMiddleware
 from app.policy.errors import PolicyError
 from app.schemas.v1 import ErrorCode
 
@@ -39,6 +40,11 @@ def create_app() -> FastAPI:
         version=settings.api_version,
         docs_url="/docs" if settings.app_env != "production" else None,
         redoc_url=None,
+    )
+    application.add_middleware(
+        RequestBodyLimitMiddleware,
+        path="/v1/recipe-suggestions",
+        max_bytes=16 * 1024,
     )
 
     @application.exception_handler(AuthenticationError)

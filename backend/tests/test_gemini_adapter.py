@@ -1,7 +1,11 @@
 import asyncio
 from typing import Any
 
+import pytest
+from google.genai import errors
+
 from app.ai.gemini import GeminiRecipeAiProvider
+from app.ai.provider import AiProviderInvalidResponse, AiProviderUpstreamError
 
 
 class FakeModels:
@@ -10,6 +14,11 @@ class FakeModels:
 
     async def generate_content(self, **kwargs: Any) -> Any:
         self._captured["generate"] = kwargs
+        outcome = self._captured.get("outcome")
+        if isinstance(outcome, BaseException):
+            raise outcome
+        if outcome is not None:
+            return outcome
         return type(
             "Response",
             (),
@@ -45,13 +54,8 @@ class FakeClient:
         self.aio = FakeAsyncClient(captured)
 
 
-def test_gemini_adapter_disables_retry_tools_and_continuation(monkeypatch: Any) -> None:
-    captured: dict[str, Any] = {}
-    monkeypatch.setattr(
-        "app.ai.gemini.genai.Client",
-        lambda **kwargs: FakeClient(captured, **kwargs),
-    )
-    provider = GeminiRecipeAiProvider(
+def provider() -> GeminiRecipeAiProvider:
+    return GeminiRecipeAiProvider(
         api_key="not-a-real-key",
         model="configured-model",
         connect_timeout_seconds=5,
@@ -59,7 +63,16 @@ def test_gemini_adapter_disables_retry_tools_and_continuation(monkeypatch: Any) 
         max_output_tokens=2048,
     )
 
-    result = asyncio.run(provider.suggest(["Trứng"], 2, 3))
+
+def test_gemini_adapter_disables_retry_tools_and_continuation(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {}
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+    adapter = provider()
+
+    result = asyncio.run(adapter.suggest(["Trứng"], 2, 3))
 
     assert result.recipes[0].title == "Trứng hấp"
     http_options = captured["client"]["http_options"]
@@ -72,3 +85,38 @@ def test_gemini_adapter_disables_retry_tools_and_continuation(monkeypatch: Any) 
     assert config.automatic_function_calling.disable is True
     assert config.automatic_continuation is False
     assert captured["generate"]["model"] == "configured-model"
+
+
+def test_gemini_api_error_is_sanitized_as_upstream_error(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {"outcome": errors.APIError(503, {"secret": "detail"})}
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+
+    with pytest.raises(AiProviderUpstreamError):
+        asyncio.run(provider().suggest(["Trứng"], 2, 1))
+
+
+def test_malformed_structured_output_is_rejected(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {
+        "outcome": type("Response", (), {"parsed": {"recipes": []}, "text": None})()
+    }
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+
+    with pytest.raises(AiProviderInvalidResponse):
+        asyncio.run(provider().suggest(["Trứng"], 2, 1))
+
+
+def test_cancellation_is_not_converted_to_upstream_error(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {"outcome": asyncio.CancelledError()}
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(provider().suggest(["Trứng"], 2, 1))

@@ -1,5 +1,7 @@
 import asyncio
+import time
 from datetime import UTC, datetime
+from threading import Event
 from typing import Any
 from uuid import UUID
 
@@ -12,8 +14,9 @@ from app.ai.models import (
 from app.ai.provider import AiProviderTimeout
 from app.ai.service import AiAdmissionController, RecipeSuggestionService
 from app.config import Settings
+from app.policy.errors import PolicyError
 from app.policy.reservation import Reservation, ReservationKind
-from app.schemas.v1 import RecipeSuggestionRequest
+from app.schemas.v1 import ErrorCode, RecipeSuggestionRequest
 
 REQUEST_ID = UUID("3951d2fc-14bf-4c30-8a24-68fb0e14d0ee")
 RECIPE_ID = UUID("c3c0948a-986b-48a4-983f-d6d7d1dca6a2")
@@ -59,6 +62,42 @@ class StaticProvider:
         if isinstance(self.output, Exception):
             raise self.output
         return self.output
+
+
+class CompletionFailReservations(MemoryReservations):
+    def __init__(self) -> None:
+        super().__init__()
+        self.reserve_calls = 0
+
+    def reserve(self, **kwargs: Any) -> Reservation:
+        self.reserve_calls += 1
+        if self.reserve_calls > 1:
+            raise PolicyError(
+                ErrorCode.REQUEST_IN_PROGRESS,
+                "Request is still being processed",
+                409,
+                request_id=REQUEST_ID,
+            )
+        return Reservation(ReservationKind.NEW, REQUEST_ID)
+
+    def complete(self, **kwargs: Any) -> None:
+        raise PolicyError(
+            ErrorCode.SERVICE_UNAVAILABLE,
+            "Database policy service is temporarily unavailable",
+            503,
+        )
+
+
+class SlowReservations(MemoryReservations):
+    def __init__(self, started: Event, release: Event) -> None:
+        super().__init__()
+        self._started = started
+        self._release = release
+
+    def reserve(self, **kwargs: Any) -> Reservation:
+        self._started.set()
+        self._release.wait(timeout=0.5)
+        return super().reserve(**kwargs)
 
 
 def settings(**overrides: Any) -> Settings:
@@ -186,3 +225,67 @@ def test_response_larger_than_limit_is_rejected() -> None:
 
     assert result.status_code == 502
     assert result.body["error"]["code"] == "AI_INVALID_RESPONSE"
+
+
+def test_response_exactly_at_limit_is_accepted() -> None:
+    async def exercise() -> None:
+        first = make_service(StaticProvider(provider_output()), MemoryReservations())
+        reference = await first.suggest(uid="user-a", idempotency_key=KEY, request=request())
+        exact_size = RecipeSuggestionService._serialized_size(reference.body)
+        exact = make_service(
+            StaticProvider(provider_output()),
+            MemoryReservations(),
+            ai_max_response_bytes=exact_size,
+        )
+
+        result = await exact.suggest(uid="user-a", idempotency_key=KEY, request=request())
+
+        assert result.status_code == 200
+
+    asyncio.run(exercise())
+
+
+def test_completion_failure_preserves_request_id_and_retry_skips_provider() -> None:
+    provider = StaticProvider(provider_output())
+    reservations = CompletionFailReservations()
+    service = make_service(provider, reservations)
+
+    async def exercise() -> None:
+        try:
+            await service.suggest(uid="user-a", idempotency_key=KEY, request=request())
+        except PolicyError as exc:
+            assert exc.request_id == REQUEST_ID
+        else:  # pragma: no cover - required assertion branch
+            raise AssertionError("completion failure must propagate")
+
+        try:
+            await service.suggest(uid="user-a", idempotency_key=KEY, request=request())
+        except PolicyError as exc:
+            assert exc.code == ErrorCode.REQUEST_IN_PROGRESS
+        else:  # pragma: no cover - required assertion branch
+            raise AssertionError("retry must remain in progress")
+
+    asyncio.run(exercise())
+    assert provider.call_count == 1
+
+
+def test_synchronous_reservation_does_not_block_event_loop() -> None:
+    started = Event()
+    release = Event()
+    reservations = SlowReservations(started, release)
+    service = make_service(StaticProvider(provider_output()), reservations)
+
+    async def exercise() -> None:
+        task = asyncio.create_task(
+            service.suggest(uid="user-a", idempotency_key=KEY, request=request())
+        )
+        deadline = time.monotonic() + 0.2
+        while not started.is_set() and time.monotonic() < deadline:
+            await asyncio.sleep(0)
+        assert started.is_set()
+        await asyncio.sleep(0.01)
+        assert not task.done()
+        release.set()
+        await task
+
+    asyncio.run(exercise())

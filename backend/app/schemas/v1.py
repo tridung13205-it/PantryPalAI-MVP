@@ -100,6 +100,13 @@ class RecipeSuggestionRequest(ContractModel):
     servings: StrictServings
     max_recipes: Annotated[int, Field(strict=True, ge=1, le=3)] = 3
 
+    @field_validator("ingredients", mode="before")
+    @classmethod
+    def limit_raw_ingredient_entries(cls, value: object) -> object:
+        if isinstance(value, list) and len(value) > 100:
+            raise ValueError("ingredients contains too many raw entries")
+        return value
+
     @model_validator(mode="after")
     def normalize_and_deduplicate_ingredients(self) -> "RecipeSuggestionRequest":
         unique: list[str] = []

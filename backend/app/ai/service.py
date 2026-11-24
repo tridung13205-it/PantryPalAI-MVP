@@ -4,9 +4,11 @@ from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from typing import Any
 from uuid import UUID, uuid4
 
+from anyio.to_thread import run_sync
 from pydantic import ValidationError
 
 from app.ai.provider import (
@@ -93,11 +95,14 @@ class RecipeSuggestionService:
         payload = request.model_dump(mode="json")
         request_hash = canonical_request_hash(Operation.SUGGEST, payload)
         async with self._admission.slot():
-            reservation = self._reservations.reserve(
-                uid=uid,
-                idempotency_key=idempotency_key,
-                operation=Operation.SUGGEST,
-                request_hash=request_hash,
+            reservation = await run_sync(
+                partial(
+                    self._reservations.reserve,
+                    uid=uid,
+                    idempotency_key=idempotency_key,
+                    operation=Operation.SUGGEST,
+                    request_hash=request_hash,
+                )
             )
             if reservation.kind == ReservationKind.REPLAY:
                 if reservation.http_status is None or reservation.response_json is None:
@@ -124,7 +129,7 @@ class RecipeSuggestionService:
                 if self._serialized_size(body) > self._settings.ai_max_response_bytes:
                     raise AiProviderInvalidResponse()
             except AiProviderTimeout:
-                return self._complete_failure(
+                return await self._complete_failure(
                     uid,
                     idempotency_key,
                     reservation.request_id,
@@ -133,7 +138,7 @@ class RecipeSuggestionService:
                     "AI provider timed out",
                 )
             except (AiProviderInvalidResponse, ValidationError, ValueError, TypeError):
-                return self._complete_failure(
+                return await self._complete_failure(
                     uid,
                     idempotency_key,
                     reservation.request_id,
@@ -142,7 +147,7 @@ class RecipeSuggestionService:
                     "AI provider returned an invalid response",
                 )
             except AiProviderUpstreamError:
-                return self._complete_failure(
+                return await self._complete_failure(
                     uid,
                     idempotency_key,
                     reservation.request_id,
@@ -151,7 +156,7 @@ class RecipeSuggestionService:
                     "AI provider is temporarily unavailable",
                 )
             except Exception:
-                return self._complete_failure(
+                return await self._complete_failure(
                     uid,
                     idempotency_key,
                     reservation.request_id,
@@ -160,9 +165,10 @@ class RecipeSuggestionService:
                     "AI provider is temporarily unavailable",
                 )
 
-            self._reservations.complete(
+            await self._complete_reservation(
                 uid=uid,
                 idempotency_key=idempotency_key,
+                request_id=reservation.request_id,
                 status="SUCCEEDED",
                 http_status=200,
                 response_json=body,
@@ -218,7 +224,7 @@ class RecipeSuggestionService:
         )
         return validate_suggestion_exchange(request, response)
 
-    def _complete_failure(
+    async def _complete_failure(
         self,
         uid: str,
         idempotency_key: UUID,
@@ -236,15 +242,44 @@ class RecipeSuggestionService:
                 "retry_after_seconds": None,
             },
         }
-        self._reservations.complete(
+        await self._complete_reservation(
             uid=uid,
             idempotency_key=idempotency_key,
+            request_id=request_id,
             status="FAILED",
             http_status=status_code,
             response_json=body,
             error_code=code.value,
         )
         return SuggestionResult(status_code, request_id, body)
+
+    async def _complete_reservation(
+        self,
+        *,
+        uid: str,
+        idempotency_key: UUID,
+        request_id: UUID,
+        status: str,
+        http_status: int,
+        response_json: dict[str, Any],
+        error_code: str | None = None,
+    ) -> None:
+        try:
+            await run_sync(
+                partial(
+                    self._reservations.complete,
+                    uid=uid,
+                    idempotency_key=idempotency_key,
+                    status=status,
+                    http_status=http_status,
+                    response_json=response_json,
+                    error_code=error_code,
+                )
+            )
+        except PolicyError as exc:
+            if exc.request_id is None:
+                exc.request_id = request_id
+            raise
 
     @staticmethod
     def _serialized_size(body: dict[str, Any]) -> int:

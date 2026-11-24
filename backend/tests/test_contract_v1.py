@@ -93,6 +93,13 @@ def test_suggestion_request_applies_limit_after_deduplication() -> None:
         )
 
 
+def test_suggestion_request_rejects_excessive_raw_duplicate_entries() -> None:
+    with pytest.raises(ValidationError):
+        RecipeSuggestionRequest.model_validate(
+            {"ingredients": ["Trứng"] * 101, "servings": 2, "max_recipes": 3}
+        )
+
+
 def test_all_contract_models_reject_unknown_fields() -> None:
     payload = load_fixture("valid/error_response.json")
     payload["debug"] = True
