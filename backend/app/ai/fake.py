@@ -1,6 +1,8 @@
 from app.ai.models import (
     ProviderIngredient,
     ProviderRecipe,
+    ProviderRecognition,
+    ProviderRecognizedIngredient,
     ProviderStep,
     ProviderSuggestion,
 )
@@ -32,4 +34,14 @@ class FakeRecipeAiProvider:
                     steps=[ProviderStep(instruction=f"Sơ chế và nấu chín {primary}.")],
                 )
             ][:max_recipes]
+        )
+
+    async def recognize(
+        self,
+        image_bytes: bytes,
+        mime_type: str,
+    ) -> ProviderRecognition:
+        self.call_count += 1
+        return ProviderRecognition(
+            ingredients=[ProviderRecognizedIngredient(name="Nguyên liệu mẫu")]
         )

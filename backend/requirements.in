@@ -1,6 +1,8 @@
 fastapi==0.115.12
 firebase-admin==6.7.0
 google-genai==3.6.1
+pillow==11.3.0
+python-multipart==0.0.20
 alembic==1.17.2
 psycopg[binary]==3.2.12
 pydantic-settings==2.8.1

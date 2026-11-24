@@ -3,6 +3,7 @@ from functools import lru_cache
 from app.ai.fake import FakeRecipeAiProvider
 from app.ai.gemini import GeminiRecipeAiProvider
 from app.ai.provider import RecipeAiProvider
+from app.ai.recognition_service import IngredientRecognitionService
 from app.ai.service import AiAdmissionController, RecipeSuggestionService
 from app.config import get_settings
 from app.policy.dependencies import get_reservation_service
@@ -36,4 +37,13 @@ def get_suggestion_service() -> RecipeSuggestionService:
         get_reservation_service(),
         get_admission_controller(),
         get_settings(),
+    )
+
+
+@lru_cache
+def get_recognition_service() -> IngredientRecognitionService:
+    return IngredientRecognitionService(
+        get_ai_provider(),
+        get_reservation_service(),
+        get_admission_controller(),
     )

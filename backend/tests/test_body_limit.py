@@ -14,7 +14,13 @@ async def downstream(scope: Any, receive: Any, send: Any) -> None:
     await send({"type": "http.response.body", "body": b""})
 
 
-async def exercise(chunks: list[bytes], content_length: int | None = None) -> list[Any]:
+async def exercise(
+    chunks: list[bytes],
+    content_length: int | None = None,
+    *,
+    path: str = "/v1/recipe-suggestions",
+    max_bytes: int = 16 * 1024,
+) -> list[Any]:
     messages = [
         {
             "type": "http.request",
@@ -37,13 +43,13 @@ async def exercise(chunks: list[bytes], content_length: int | None = None) -> li
     scope = {
         "type": "http",
         "method": "POST",
-        "path": "/v1/recipe-suggestions",
+        "path": path,
         "headers": headers,
     }
     middleware = RequestBodyLimitMiddleware(
         downstream,  # type: ignore[arg-type]
-        path="/v1/recipe-suggestions",
-        max_bytes=16 * 1024,
+        path=path,
+        max_bytes=max_bytes,
     )
     await middleware(scope, receive, send)  # type: ignore[arg-type]
     return sent
@@ -86,3 +92,16 @@ def test_chunked_body_is_counted_and_rejected_after_crossing_limit() -> None:
     body = response_json(messages)
     assert body["error"]["code"] == "PAYLOAD_TOO_LARGE"
     assert body["request_id"]
+
+
+def test_recognition_chunked_body_is_limited_to_three_mib() -> None:
+    messages = asyncio.run(
+        exercise(
+            [b"a" * (2 * 1024 * 1024), b"b" * (1024 * 1024 + 1)],
+            path="/v1/ingredient-recognitions",
+            max_bytes=3 * 1024 * 1024,
+        )
+    )
+
+    assert response_status(messages) == 413
+    assert response_json(messages)["error"]["code"] == "PAYLOAD_TOO_LARGE"

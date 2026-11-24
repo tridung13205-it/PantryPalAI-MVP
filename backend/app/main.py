@@ -5,6 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.health import router as health_router
+from app.api.recognitions import router as recognitions_router
 from app.api.suggestions import router as suggestions_router
 from app.api.usage import router as usage_router
 from app.auth.errors import AuthenticationError
@@ -45,6 +46,13 @@ def create_app() -> FastAPI:
         RequestBodyLimitMiddleware,
         path="/v1/recipe-suggestions",
         max_bytes=16 * 1024,
+        message="Request body exceeds the 16 KiB limit",
+    )
+    application.add_middleware(
+        RequestBodyLimitMiddleware,
+        path="/v1/ingredient-recognitions",
+        max_bytes=3 * 1024 * 1024,
+        message="Multipart request body exceeds the 3 MiB limit",
     )
 
     @application.exception_handler(AuthenticationError)
@@ -92,6 +100,7 @@ def create_app() -> FastAPI:
     application.include_router(health_router)
     application.include_router(usage_router)
     application.include_router(suggestions_router)
+    application.include_router(recognitions_router)
     return application
 
 
