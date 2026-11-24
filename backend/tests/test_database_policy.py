@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.config import Settings
 from app.db.session import check_database_readiness
 from app.main import policy_error_response
+from app.policy import dependencies
 from app.policy.errors import PolicyError, database_service_unavailable
 from app.policy.reservation import Operation, RequestReservationService
 from app.schemas.v1 import ErrorCode
@@ -83,6 +84,24 @@ def test_policy_service_translates_session_failure_without_leaking_dsn() -> None
         service.get_usage("user-a")
 
     assert raised.value.code == ErrorCode.SERVICE_UNAVAILABLE
+    assert "secret" not in raised.value.message
+
+
+def test_policy_dependency_translates_malformed_database_url(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def malformed_database_url() -> object:
+        raise SQLAlchemyError("malformed postgresql://user:secret@database/internal")
+
+    dependencies.get_reservation_service.cache_clear()
+    monkeypatch.setattr(dependencies, "get_session_factory", malformed_database_url)
+
+    with pytest.raises(PolicyError) as raised:
+        dependencies.get_reservation_service()
+
+    dependencies.get_reservation_service.cache_clear()
+    assert raised.value.code == ErrorCode.SERVICE_UNAVAILABLE
+    assert raised.value.status_code == 503
     assert "secret" not in raised.value.message
 
 
