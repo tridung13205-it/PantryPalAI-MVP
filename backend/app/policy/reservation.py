@@ -234,6 +234,7 @@ class RequestReservationService:
                 ErrorCode.IDEMPOTENCY_CONFLICT,
                 "Idempotency key was already used with a different request",
                 409,
+                request_id=request.request_id,
             )
         if request.status in {"SUCCEEDED", "FAILED"}:
             return (
@@ -255,11 +256,13 @@ class RequestReservationService:
                 409,
                 retryable=True,
                 retry_after_seconds=2,
+                request_id=request.request_id,
             )
         return None, PolicyError(
             ErrorCode.REQUEST_OUTCOME_UNKNOWN,
             "The previous request outcome is unknown",
             409,
+            request_id=request.request_id,
         )
 
     def _consume_quota(

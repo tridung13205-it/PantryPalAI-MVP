@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from uuid import UUID
 
 from app.schemas.v1 import ErrorCode
 
@@ -10,6 +11,7 @@ class PolicyError(Exception):
     status_code: int
     retryable: bool = False
     retry_after_seconds: int | None = None
+    request_id: UUID | None = None
 
 
 def database_service_unavailable() -> PolicyError:

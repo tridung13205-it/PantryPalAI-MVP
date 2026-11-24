@@ -30,3 +30,11 @@ def authentication_service_unavailable() -> AuthenticationError:
         503,
         retryable=True,
     )
+
+
+def app_check_failed() -> AuthenticationError:
+    return AuthenticationError(
+        ErrorCode.APP_CHECK_FAILED,
+        "Firebase App Check token is invalid",
+        403,
+    )
