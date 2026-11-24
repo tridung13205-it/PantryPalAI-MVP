@@ -61,10 +61,9 @@ public final class OnlineSuggestionRepositoryCancellationTest {
         FakeCredentials credentials = new FakeCredentials();
         FakeApi api = new FakeApi();
         api.responses.add(unauthorized());
-        SuggestionModels.Response empty = new SuggestionModels.Response();
-        empty.recipes = List.of();
         api.responses.add(Response.success(
-                empty, Headers.of("X-Request-ID", KEY.toString())));
+                SuggestionContractMapperTest.validResponse(),
+                Headers.of("X-Request-ID", KEY.toString())));
         OnlineSuggestionRepository repository = repository(api, credentials);
 
         repository.suggest(REQUEST, KEY, new NoOpCallback());
@@ -73,6 +72,23 @@ public final class OnlineSuggestionRepositoryCancellationTest {
 
         assertEquals(List.of(KEY.toString(), KEY.toString()), api.keys);
         assertEquals(List.of(false, true), credentials.forceRefreshes);
+    }
+
+    @Test
+    public void emptySuccessResponseIsRejectedAsInvalidContract() {
+        FakeCredentials credentials = new FakeCredentials();
+        FakeApi api = new FakeApi();
+        SuggestionModels.Response empty = new SuggestionModels.Response();
+        empty.recipes = List.of();
+        api.responses.add(Response.success(
+                empty, Headers.of("X-Request-ID", KEY.toString())));
+        OnlineSuggestionRepository repository = repository(api, credentials);
+        RecordingCallback callback = new RecordingCallback();
+
+        repository.suggest(REQUEST, KEY, callback);
+        credentials.succeed(0);
+
+        assertEquals("INVALID_RESPONSE", callback.failure.code());
     }
 
     private static OnlineSuggestionRepository repository(
@@ -158,5 +174,17 @@ public final class OnlineSuggestionRepositoryCancellationTest {
     private static final class NoOpCallback implements OnlineSuggestionRepository.ResultCallback {
         @Override public void onSuccess(OnlineSuggestionRepository.Result result) {}
         @Override public void onError(OnlineSuggestionRepository.Failure failure) {}
+    }
+
+    private static final class RecordingCallback
+            implements OnlineSuggestionRepository.ResultCallback {
+        private OnlineSuggestionRepository.Failure failure;
+
+        @Override public void onSuccess(OnlineSuggestionRepository.Result result) {}
+
+        @Override
+        public void onError(OnlineSuggestionRepository.Failure failure) {
+            this.failure = failure;
+        }
     }
 }

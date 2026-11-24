@@ -58,18 +58,15 @@ public final class SuggestionFlowViewModelTest {
     }
 
     @Test
-    public void emptyResultUsesExplicitEmptyState() {
+    public void emptyInputUsesExplicitEmptyStateWithoutNetworkCall() {
         FakeGateway gateway = new FakeGateway();
         SuggestionFlowViewModel viewModel = new SuggestionFlowViewModel(
                 gateway, new SuggestionContractMapper());
-        viewModel.prepare("Trứng", 2);
-        viewModel.confirm();
-
-        gateway.callback.onError(new OnlineSuggestionRepository.Failure(
-                "EMPTY_RESULT", "empty", "request-id", false, null, 200, false));
+        viewModel.prepare("   ", 2);
 
         assertEquals(SuggestionFlowViewModel.Screen.EMPTY,
                 viewModel.state().getValue().screen());
+        assertEquals(0, gateway.keys.size());
     }
 
     private static final class FakeGateway implements SuggestionGateway {

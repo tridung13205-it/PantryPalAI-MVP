@@ -47,6 +47,22 @@ public final class SuggestionFlowViewModel extends ViewModel {
     }
 
     public void prepare(String rawIngredients, int servings) {
+        if (rawIngredients == null || rawIngredients.trim().isEmpty()) {
+            generation++;
+            repository.cancel();
+            idempotencyKey = null;
+            OnlineSuggestionRepository.Failure failure =
+                    new OnlineSuggestionRepository.Failure(
+                            "EMPTY_INPUT",
+                            "Hãy nhập ít nhất một nguyên liệu.",
+                            null,
+                            false,
+                            null,
+                            0,
+                            false);
+            state.setValue(new State(Screen.EMPTY, null, null, failure, -1, false));
+            return;
+        }
         SuggestionModels.Request request = mapper.request(
                 Arrays.asList(rawIngredients.split("[,\\n]")), servings, 3);
         idempotencyKey = UUID.randomUUID();
@@ -85,10 +101,8 @@ public final class SuggestionFlowViewModel extends ViewModel {
             @Override
             public void onError(OnlineSuggestionRepository.Failure failure) {
                 if (requestGeneration == generation) {
-                    Screen screen = "EMPTY_RESULT".equals(failure.code())
-                            ? Screen.EMPTY : Screen.ERROR;
                     state.setValue(new State(
-                            screen, request, null, failure, -1, false));
+                            Screen.ERROR, request, null, failure, -1, false));
                 }
             }
         });

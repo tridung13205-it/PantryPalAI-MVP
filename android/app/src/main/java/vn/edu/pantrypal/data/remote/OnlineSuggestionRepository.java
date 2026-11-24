@@ -152,18 +152,6 @@ public final class OnlineSuggestionRepository implements SuggestionGateway {
                     callback.onError(mapError(response));
                     return;
                 }
-                if (response.body() != null && response.body().recipes != null
-                        && response.body().recipes.isEmpty()) {
-                    callback.onError(new Failure(
-                            "EMPTY_RESULT",
-                            "Không tìm thấy món phù hợp với nguyên liệu đã nhập.",
-                            response.headers().get("X-Request-ID"),
-                            false,
-                            null,
-                            response.code(),
-                            false));
-                    return;
-                }
                 try {
                     SuggestionHistory.Session session = mapper.response(
                             request, response.body(), response.headers().get("X-Request-ID"));
