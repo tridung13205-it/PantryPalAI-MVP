@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Protocol
 
-from app.ai.models import ProviderSuggestion
+from app.ai.models import ProviderRecognition, ProviderSuggestion
 
 
 class RecipeAiProvider(Protocol):
@@ -11,6 +11,12 @@ class RecipeAiProvider(Protocol):
         servings: int,
         max_recipes: int,
     ) -> ProviderSuggestion: ...
+
+    async def recognize(
+        self,
+        image_bytes: bytes,
+        mime_type: str,
+    ) -> ProviderRecognition: ...
 
 
 @dataclass(slots=True)

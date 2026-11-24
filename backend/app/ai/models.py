@@ -49,3 +49,14 @@ class ProviderRecipe(ProviderModel):
 
 class ProviderSuggestion(ProviderModel):
     recipes: Annotated[list[ProviderRecipe], Field(min_length=1, max_length=3)]
+
+
+class ProviderRecognizedIngredient(ProviderModel):
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=80),
+    ]
+
+
+class ProviderRecognition(ProviderModel):
+    ingredients: Annotated[list[ProviderRecognizedIngredient], Field(max_length=20)]

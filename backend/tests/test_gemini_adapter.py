@@ -5,6 +5,7 @@ import pytest
 from google.genai import errors
 
 from app.ai.gemini import GeminiRecipeAiProvider
+from app.ai.models import ProviderRecognition
 from app.ai.provider import AiProviderInvalidResponse, AiProviderUpstreamError
 
 
@@ -136,3 +137,30 @@ def test_client_close_failure_does_not_hide_valid_response(monkeypatch: Any) -> 
     result = asyncio.run(provider().suggest(["Trứng"], 2, 1))
 
     assert result.recipes[0].title == "Trứng hấp"
+
+
+def test_gemini_recognition_sends_inline_image_with_strict_config(monkeypatch: Any) -> None:
+    captured: dict[str, Any] = {
+        "outcome": type(
+            "Response",
+            (),
+            {"parsed": {"ingredients": [{"name": "Cà chua"}]}, "text": None},
+        )()
+    }
+    monkeypatch.setattr(
+        "app.ai.gemini.genai.Client",
+        lambda **kwargs: FakeClient(captured, **kwargs),
+    )
+
+    result = asyncio.run(provider().recognize(b"sanitized-image", "image/jpeg"))
+
+    assert result.ingredients[0].name == "Cà chua"
+    config = captured["generate"]["config"]
+    assert config.response_schema is ProviderRecognition
+    assert config.tools == []
+    assert config.automatic_function_calling.disable is True
+    assert config.automatic_continuation is False
+    contents = captured["generate"]["contents"]
+    assert contents[1].inline_data.mime_type == "image/jpeg"
+    assert contents[1].inline_data.data == b"sanitized-image"
+    assert captured["client"]["http_options"].retry_options.attempts == 1

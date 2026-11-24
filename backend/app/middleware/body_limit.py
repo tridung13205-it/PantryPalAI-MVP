@@ -13,10 +13,18 @@ class RequestBodyTooLarge(Exception):
 class RequestBodyLimitMiddleware:
     """Count bytes received from ASGI, including requests without Content-Length."""
 
-    def __init__(self, app: ASGIApp, *, path: str, max_bytes: int) -> None:
+    def __init__(
+        self,
+        app: ASGIApp,
+        *,
+        path: str,
+        max_bytes: int,
+        message: str = "Request body exceeds the allowed limit",
+    ) -> None:
         self._app = app
         self._path = path
         self._max_bytes = max_bytes
+        self._message = message
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if not self._applies(scope):
@@ -25,7 +33,7 @@ class RequestBodyLimitMiddleware:
 
         content_length = self._content_length(scope)
         if content_length is not None and content_length > self._max_bytes:
-            await self._reject(scope, receive, send)
+            await self._reject(scope, receive, send, self._message)
             return
 
         received = 0
@@ -42,7 +50,7 @@ class RequestBodyLimitMiddleware:
         try:
             await self._app(scope, limited_receive, send)
         except RequestBodyTooLarge:
-            await self._reject(scope, receive, send)
+            await self._reject(scope, receive, send, self._message)
 
     def _applies(self, scope: Scope) -> bool:
         return (
@@ -62,7 +70,12 @@ class RequestBodyLimitMiddleware:
         return None
 
     @staticmethod
-    async def _reject(scope: Scope, receive: Receive, send: Send) -> None:
+    async def _reject(
+        scope: Scope,
+        receive: Receive,
+        send: Send,
+        message: str,
+    ) -> None:
         request_id = str(uuid4())
         response = JSONResponse(
             status_code=413,
@@ -70,7 +83,7 @@ class RequestBodyLimitMiddleware:
                 "request_id": request_id,
                 "error": {
                     "code": ErrorCode.PAYLOAD_TOO_LARGE.value,
-                    "message": "Request body exceeds the 16 KiB limit",
+                    "message": message,
                     "retryable": False,
                     "retry_after_seconds": None,
                 },
