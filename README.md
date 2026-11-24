@@ -2,7 +2,7 @@
 
 Ứng dụng Android gợi ý món ăn từ nguyên liệu người dùng nhập hoặc chụp ảnh. Hệ thống dùng AI qua backend, lưu lịch sử và có thể gợi ý lại từ các công thức cũ khi mất Internet.
 
-> Trạng thái hiện tại: đã có skeleton Android và FastAPI cho Issue #1. Các chức năng Firebase, AI, SQLite và offline sẽ được triển khai ở những Issue tiếp theo.
+> Trạng thái hiện tại: Android đã có Firebase Auth, SQLite/offline engine và luồng nhập tay online; backend đã có auth, quota/idempotency và adapter Gemini trên các PR phụ thuộc.
 
 ## Phạm vi MVP
 
@@ -37,6 +37,16 @@ PantryPalAI_MVP/
 ## Chạy Android skeleton
 
 Yêu cầu Java 17 và Android SDK 36. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
+
+Để bật đăng nhập thật, tạo Android app `vn.edu.pantrypal.mvp` trong Firebase Console, bật Email/Password và đặt `google-services.json` vào `android/app/`. File cấu hình này được `.gitignore` loại khỏi repository.
+
+Debug mặc định gọi `http://10.0.2.2:8000/` trên Android Emulator. Để dùng backend khác, truyền cấu hình build (URL phải kết thúc bằng `/`):
+
+```powershell
+.\gradlew.bat :app:assembleDebug -PPANTRYPAL_API_BASE_URL=https://staging.example.com/
+```
+
+Đăng ký App Check debug token cho bản debug; bản release dùng Play Integrity và cần URL HTTPS được truyền qua `PANTRYPAL_API_BASE_URL`. Không đặt token, API key hoặc URL bí mật trong source code.
 
 ```powershell
 cd android
