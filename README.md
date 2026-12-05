@@ -96,7 +96,7 @@ Chạy kiểm thử backend:
 
 Chi tiết xem [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Quy ước trả lời tình huống offline
+##  offline
 
 Không có Internet thì ứng dụng **không thể gọi Gemini để tạo công thức mới**. Ứng dụng vẫn có thể dùng dữ liệu đã lưu để so khớp nguyên liệu hiện tại và gợi ý lại công thức trong lịch sử. UI phải hiển thị rõ nhãn `Gợi ý từ lịch sử trên thiết bị`.
 
