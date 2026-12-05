@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ContextThemeWrapper;
 import android.widget.TextView;
 
 import org.junit.Test;
@@ -21,7 +22,8 @@ public final class MainActivityUiResetTest {
     @Test
     public void resetClearsAccountScopedInputAndRenderedResults() {
         ActivityMainBinding binding = ActivityMainBinding.inflate(
-                LayoutInflater.from(RuntimeEnvironment.getApplication()));
+                LayoutInflater.from(new ContextThemeWrapper(
+                        RuntimeEnvironment.getApplication(), R.style.Theme_PantryPalAI)));
         binding.ingredientsInput.setText("Trứng, cà chua");
         binding.servingsInput.setText("4");
         binding.confirmText.setText("confirm");

@@ -34,13 +34,20 @@ PantryPalAI_MVP/
 └─ README.md
 ```
 
-## Chạy Android skeleton
+## Chạy Android bằng Android Studio để báo cáo
 
-Yêu cầu Java 17 và Android SDK 36. Mở thư mục `android/` bằng Android Studio để IDE tự tạo `local.properties`, hoặc cấu hình `sdk.dir` thủ công trên máy cá nhân.
+Yêu cầu Java 17 và Android SDK 36. Trên máy đang dùng, mở đúng thư mục `D:\JAVA_MobileApp\PantryPalAI_MVP\.worktrees\release-candidate\android` trong Android Studio (**File > Open**). Chờ Gradle Sync xong, chọn máy ảo Pixel_6 hoặc điện thoại USB, rồi bấm **Run app**. Không mở riêng thư mục `android/app` vì Gradle sẽ không nhận đúng project gốc.
 
 Để bật đăng nhập thật, tạo Android app `vn.edu.pantrypal.mvp` trong Firebase Console, bật Email/Password và đặt `google-services.json` vào `android/app/`. File cấu hình này được `.gitignore` loại khỏi repository.
 
-Debug mặc định gọi `http://10.0.2.2:8000/` trên Android Emulator. Để dùng backend khác, truyền cấu hình build (URL phải kết thúc bằng `/`):
+Trước khi thử gợi ý món trên máy ảo, mở Docker Desktop, sau đó chạy trong PowerShell:
+
+```powershell
+cd D:\JAVA_MobileApp\PantryPalAI_MVP\.worktrees\release-candidate
+.\backend\start-demo.ps1
+```
+
+Giữ cửa sổ PowerShell này mở; truy cập `http://127.0.0.1:8001/readyz` trên máy tính để xác nhận trạng thái `ready`. Debug mặc định gọi `http://10.0.2.2:8001/` trên Android Emulator. Nếu chạy trên điện thoại USB, cần cấu hình `PANTRYPAL_API_BASE_URL=http://127.0.0.1:8001/` khi build và chạy `adb reverse tcp:8001 tcp:8001`. Để dùng backend khác, truyền cấu hình build (URL phải kết thúc bằng `/`):
 
 ```powershell
 .\gradlew.bat :app:assembleDebug -PPANTRYPAL_API_BASE_URL=https://staging.example.com/
@@ -64,13 +71,13 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --require-hashes -r requirements.lock
 Copy-Item .env.example .env
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001 --reload
 ```
 
 Kiểm tra:
 
-- `GET http://127.0.0.1:8000/healthz`
-- Swagger ở `http://127.0.0.1:8000/docs` trong môi trường không phải production.
+- `GET http://127.0.0.1:8001/healthz`
+- Swagger ở `http://127.0.0.1:8001/docs` trong môi trường không phải production.
 
 Chạy kiểm thử backend:
 

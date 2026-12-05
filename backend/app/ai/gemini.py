@@ -26,6 +26,60 @@ Chỉ trả dữ liệu theo JSON schema đã cung cấp, tối đa 20 tên ti�
 nguyên liệu thì trả danh sách rỗng. Không tự tạo request_id, name_key hoặc metadata."""
 
 
+RECIPE_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "recipes": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "title": {"type": "string"},
+                    "servings": {"type": "integer"},
+                    "ingredients": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string"},
+                                "quantity_text": {"type": "string"},
+                                "unit": {"type": "string"},
+                            },
+                            "required": ["name", "quantity_text", "unit"],
+                        },
+                    },
+                    "steps": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {"instruction": {"type": "string"}},
+                            "required": ["instruction"],
+                        },
+                    },
+                },
+                "required": ["title", "servings", "ingredients", "steps"],
+            },
+        },
+    },
+    "required": ["recipes"],
+}
+
+RECOGNITION_RESPONSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "ingredients": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {"name": {"type": "string"}},
+                "required": ["name"],
+            },
+        },
+    },
+    "required": ["ingredients"],
+}
+
+
 class GeminiRecipeAiProvider:
     def __init__(
         self,
@@ -72,7 +126,7 @@ class GeminiRecipeAiProvider:
         config = types.GenerateContentConfig(
             system_instruction=SYSTEM_INSTRUCTION,
             response_mime_type="application/json",
-            response_schema=ProviderSuggestion,
+            response_schema=RECIPE_RESPONSE_SCHEMA,
             temperature=0.2,
             max_output_tokens=self._max_output_tokens,
             tools=[],
@@ -112,7 +166,7 @@ class GeminiRecipeAiProvider:
         config = types.GenerateContentConfig(
             system_instruction=RECOGNITION_SYSTEM_INSTRUCTION,
             response_mime_type="application/json",
-            response_schema=ProviderRecognition,
+            response_schema=RECOGNITION_RESPONSE_SCHEMA,
             temperature=0.1,
             max_output_tokens=self._max_output_tokens,
             tools=[],

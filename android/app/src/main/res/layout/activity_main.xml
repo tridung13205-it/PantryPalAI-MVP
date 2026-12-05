@@ -1,343 +1,797 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="@color/screen_background"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:overScrollMode="never">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:paddingStart="18dp"
+        android:paddingTop="16dp"
+        android:paddingEnd="18dp"
+        android:paddingBottom="28dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/home_title"
-            android:textAppearance="?attr/textAppearanceHeadlineMedium" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_brand_icon"
+                android:contentDescription="@null">
+
+                <ImageView
+                    android:layout_width="23dp"
+                    android:layout_height="23dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_pantry_leaf" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_title"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Display" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
+                    android:text="@string/home_tagline"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Body"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
             android:id="@+id/statusText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:background="@drawable/bg_status"
+            android:gravity="center_vertical"
+            android:accessibilityLiveRegion="polite"
             android:text="@string/auth_signed_out"
-            android:textAppearance="?attr/textAppearanceBodyLarge" />
+            android:textColor="@color/primary_dark"
+            android:textSize="14sp" />
 
-        <EditText
-            android:id="@+id/emailInput"
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/loginContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:autofillHints="emailAddress"
-            android:hint="@string/auth_email"
-            android:inputType="textEmailAddress"
-            android:maxLines="1" />
+            android:layout_marginTop="18dp"
+            app:cardBackgroundColor="@color/surface"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/outline"
+            app:strokeWidth="1dp">
 
-        <EditText
-            android:id="@+id/passwordInput"
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/login_title"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/login_subtitle"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+
+                <EditText
+                    android:id="@+id/emailInput"
+                    style="@style/Widget.PantryPal.Input"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="20dp"
+                    android:autofillHints="emailAddress"
+                    android:hint="@string/auth_email"
+                    android:inputType="textEmailAddress"
+                    android:maxLines="1" />
+
+                <EditText
+                    android:id="@+id/passwordInput"
+                    style="@style/Widget.PantryPal.Input"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    android:autofillHints="password"
+                    android:hint="@string/auth_password"
+                    android:inputType="textPassword"
+                    android:maxLines="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/signInButton"
+                    style="@style/Widget.PantryPal.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/auth_sign_in" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/resetButton"
+                    style="@style/Widget.PantryPal.Button.Text"
+                    android:layout_width="match_parent"
+                    android:text="@string/auth_reset" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/resendVerificationButton"
+                    style="@style/Widget.PantryPal.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/auth_resend_verification"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="12dp"
+                    android:background="@color/outline" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/login_no_account"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/showRegisterButton"
+                    style="@style/Widget.PantryPal.Button.Secondary"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/login_create_account" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/registerContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:autofillHints="password"
-            android:hint="@string/auth_password"
-            android:inputType="textPassword"
-            android:maxLines="1" />
+            android:layout_marginTop="18dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/surface"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="1dp"
+            app:strokeColor="@color/outline"
+            app:strokeWidth="1dp">
 
-        <EditText
-            android:id="@+id/passwordConfirmationInput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:autofillHints="password"
-            android:hint="@string/auth_password_confirmation"
-            android:inputType="textPassword"
-            android:maxLines="1" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-        <Button
-            android:id="@+id/signInButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/auth_sign_in" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/register_title"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Title" />
 
-        <Button
-            android:id="@+id/registerButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_register" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/register_subtitle"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Body" />
 
-        <Button
-            android:id="@+id/resetButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_reset" />
+                <TextView
+                    android:id="@+id/registerStatusText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/TextAppearance.PantryPal.Body"
+                    android:visibility="gone" />
 
-        <Button
-            android:id="@+id/resendVerificationButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_resend_verification"
-            android:visibility="gone" />
+                <EditText
+                    android:id="@+id/registerEmailInput"
+                    style="@style/Widget.PantryPal.Input"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="20dp"
+                    android:autofillHints="emailAddress"
+                    android:hint="@string/auth_email"
+                    android:inputType="textEmailAddress"
+                    android:maxLines="1" />
 
-        <Button
-            android:id="@+id/signOutButton"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/auth_sign_out"
-            android:visibility="gone" />
+                <EditText
+                    android:id="@+id/registerPasswordInput"
+                    style="@style/Widget.PantryPal.Input"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    android:autofillHints="newPassword"
+                    android:hint="@string/auth_password"
+                    android:inputType="textPassword"
+                    android:maxLines="1" />
 
-        <LinearLayout
+                <EditText
+                    android:id="@+id/passwordConfirmationInput"
+                    style="@style/Widget.PantryPal.Input"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="12dp"
+                    android:autofillHints="newPassword"
+                    android:hint="@string/auth_password_confirmation"
+                    android:inputType="textPassword"
+                    android:maxLines="1" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/registerButton"
+                    style="@style/Widget.PantryPal.Button.Primary"
+                    android:layout_width="match_parent"
+                    android:layout_marginTop="18dp"
+                    android:text="@string/auth_register" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/backToLoginButton"
+                    style="@style/Widget.PantryPal.Button.Text"
+                    android:layout_width="match_parent"
+                    android:text="@string/register_back_login" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/onlineFlowContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:orientation="vertical"
-            android:visibility="gone">
+            android:layout_marginTop="18dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/screen_background"
+            app:cardCornerRadius="0dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
 
             <LinearLayout
-                android:id="@+id/homeContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-                <Button
-                    android:id="@+id/pickPhotoButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/photo_pick" />
-
-                <Button
-                    android:id="@+id/cameraPhotoButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/photo_camera" />
-
-                <EditText
-                    android:id="@+id/ingredientsInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="top"
-                    android:hint="@string/suggestion_ingredients_hint"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:maxLength="1600"
-                    android:minLines="3" />
-
-                <EditText
-                    android:id="@+id/servingsInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/suggestion_servings_hint"
-                    android:inputType="number"
-                    android:maxLength="1"
-                    android:text="2" />
-
-                <Button
-                    android:id="@+id/continueSuggestionButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_continue" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/photoPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:visibility="gone">
-
-                <ProgressBar
-                    android:id="@+id/photoProgress"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:visibility="gone" />
-
-                <ImageView
-                    android:id="@+id/photoPreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="200dp"
-                    android:adjustViewBounds="true"
-                    android:contentDescription="@string/photo_preview"
-                    android:scaleType="centerInside"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/photoStatusText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <Button
-                    android:id="@+id/recognizePhotoButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/photo_recognize"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/removePhotoButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/photo_remove" />
-
-                <EditText
-                    android:id="@+id/recognizedIngredientsInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/photo_ingredients_hint"
-                    android:inputType="textCapSentences|textMultiLine"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/useRecognizedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/photo_use_ingredients"
-                    android:visibility="gone" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/confirmContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/confirmText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <Button
-                    android:id="@+id/confirmSuggestionButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_confirm" />
-
-                <Button
-                    android:id="@+id/editSuggestionButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_edit" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/loadingContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <ProgressBar
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_loading" />
-
-                <Button
-                    android:id="@+id/cancelSuggestionButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_cancel" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/errorContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/suggestionErrorText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <Button
-                    android:id="@+id/retrySuggestionButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_retry" />
-
-                <Button
-                    android:id="@+id/localFallbackButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:enabled="false"
-                    android:text="@string/suggestion_local_fallback"
-                    android:visibility="gone" />
-
-                <Button
-                    android:id="@+id/errorBackButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_back_home" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/emptyContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/emptyText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_empty" />
-
-                <Button
-                    android:id="@+id/emptyBackButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_back_home" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/resultsContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/historySaveStatusText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
+                android:padding="0dp">
 
                 <LinearLayout
-                    android:id="@+id/resultList"
+                    android:id="@+id/homeHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/resultsBackButton"
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/home_greeting"
+                            android:textAppearance="@style/TextAppearance.PantryPal.Title" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="@string/home_subtitle"
+                            android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/signOutButton"
+                        style="@style/Widget.PantryPal.Button.Text"
+                        android:layout_width="wrap_content"
+                        android:textSize="13sp"
+                        android:text="@string/auth_sign_out"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/homeContainer"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/suggestion_back_home" />
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_section_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:id="@+id/homeStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/home_photo_section"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/home_photo_helper"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/pickPhotoButton"
+                            style="@style/Widget.PantryPal.Button.Primary"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/photo_pick"
+                            app:icon="@drawable/ic_gallery"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/cameraPhotoButton"
+                            style="@style/Widget.PantryPal.Button.Secondary"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/photo_camera"
+                            app:icon="@drawable/ic_camera"
+                            app:iconGravity="textStart"
+                            app:iconPadding="6dp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:gravity="center"
+                        android:text="@string/home_manual_divider"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/home_manual_section"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+
+                    <EditText
+                        android:id="@+id/ingredientsInput"
+                        style="@style/Widget.PantryPal.Input.Multiline"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:hint="@string/suggestion_ingredients_hint"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="1600"
+                        android:minLines="2" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/home_servings_label"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <EditText
+                        android:id="@+id/servingsInput"
+                        style="@style/Widget.PantryPal.Input"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="6dp"
+                        android:hint="@string/suggestion_servings_hint"
+                        android:inputType="number"
+                        android:maxLength="1"
+                        android:text="2" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/continueSuggestionButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/suggestion_continue" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/photoPanel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/photo_review_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <ProgressBar
+                        android:id="@+id/photoProgress"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="6dp"
+                        android:layout_marginTop="12dp"
+                        android:indeterminate="true"
+                        android:indeterminateTint="@color/primary"
+                        android:visibility="gone" />
+                    <ImageView
+                        android:id="@+id/photoPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="220dp"
+                        android:layout_marginTop="14dp"
+                        android:adjustViewBounds="true"
+                        android:background="@drawable/bg_photo_preview"
+                        android:clipToOutline="true"
+                        android:contentDescription="@string/photo_preview"
+                        android:padding="6dp"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                    <TextView
+                        android:id="@+id/photoStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/recognizePhotoButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/photo_recognize"
+                        android:visibility="gone" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/removePhotoButton"
+                        style="@style/Widget.PantryPal.Button.Text"
+                        android:layout_width="match_parent"
+                        android:text="@string/photo_remove" />
+                    <EditText
+                        android:id="@+id/recognizedIngredientsInput"
+                        style="@style/Widget.PantryPal.Input.Multiline"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/photo_ingredients_hint"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:visibility="gone" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/useRecognizedButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/photo_use_ingredients"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/confirmContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/confirm_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <TextView
+                        android:id="@+id/confirmText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_status"
+                        android:textColor="@color/text_primary"
+                        android:textSize="15sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/confirmSuggestionButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/suggestion_confirm" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/editSuggestionButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/suggestion_edit" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/loadingContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="28dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <ProgressBar
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:indeterminateTint="@color/primary" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/suggestion_loading"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="@string/suggestion_loading_helper"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/cancelSuggestionButton"
+                        style="@style/Widget.PantryPal.Button.Text"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/suggestion_cancel" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/errorContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_error"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/error_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section"
+                        android:textColor="@color/on_error_container" />
+                    <TextView
+                        android:id="@+id/suggestionErrorText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:accessibilityLiveRegion="assertive"
+                        android:textColor="@color/on_error_container"
+                        android:textSize="14sp" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/retrySuggestionButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/suggestion_retry" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/localFallbackButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/suggestion_local_fallback"
+                        android:visibility="gone" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/errorBackButton"
+                        style="@style/Widget.PantryPal.Button.Text"
+                        android:layout_width="match_parent"
+                        android:text="@string/suggestion_back_home" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/emptyContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:id="@+id/emptyText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="@string/suggestion_empty"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/emptyBackButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="16dp"
+                        android:text="@string/suggestion_back_home" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/resultsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/results_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Title" />
+                    <TextView
+                        android:id="@+id/historySaveStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_status"
+                        android:textColor="@color/primary_dark"
+                        android:textSize="14sp" />
+                    <LinearLayout
+                        android:id="@+id/resultList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/resultsBackButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/suggestion_back_home" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/detailContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:background="@drawable/bg_section_card"
+                    android:orientation="vertical"
+                    android:padding="18dp"
+                    android:visibility="gone">
+                    <TextView
+                        android:id="@+id/detailText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary"
+                        android:textIsSelectable="true"
+                        android:textSize="23sp"
+                        android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/detailMetaText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:text="@string/detail_ingredients_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <LinearLayout
+                        android:id="@+id/detailIngredientsList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical" />
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="24dp"
+                        android:text="@string/detail_steps_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+                    <LinearLayout
+                        android:id="@+id/detailStepsList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/detailFavoriteButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="20dp"
+                        android:text="@string/detail_add_favorite" />
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/detailBackButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/suggestion_back_results" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/localLibraryContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_section_card"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/local_library_title"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Section" />
+
+                    <EditText
+                        android:id="@+id/localInput"
+                        style="@style/Widget.PantryPal.Input.Multiline"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:hint="@string/local_input_hint"
+                        android:inputType="textCapSentences|textMultiLine"
+                        android:maxLength="1600"
+                        android:minLines="2" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/offlineRecommendButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/local_recommend" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/historyButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/local_history" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/favoritesButton"
+                        style="@style/Widget.PantryPal.Button.Secondary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/local_favorites" />
+
+                    <ProgressBar
+                        android:id="@+id/localLoading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="12dp"
+                        android:indeterminateTint="@color/primary"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/localStatusText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:accessibilityLiveRegion="polite"
+                        android:textAppearance="@style/TextAppearance.PantryPal.Body" />
+
+                    <LinearLayout
+                        android:id="@+id/localResultList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/localDetailText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textColor="@color/text_primary"
+                        android:textIsSelectable="true"
+                        android:textSize="15sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/localFavoriteButton"
+                        style="@style/Widget.PantryPal.Button.Primary"
+                        android:layout_width="match_parent"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/local_save_favorite"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/detailContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <TextView
-                    android:id="@+id/detailText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textIsSelectable="true" />
-
-                <Button
-                    android:id="@+id/detailBackButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/suggestion_back_results" />
-            </LinearLayout>
-        </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 </ScrollView>

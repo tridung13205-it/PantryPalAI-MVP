@@ -26,14 +26,16 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField("boolean", "APP_CHECK_REQUIRED", "false")
             buildConfigField(
                 "String",
                 "API_BASE_URL",
-                "\"${configuredApiBaseUrl.orElse("http://10.0.2.2:8000/").get()}\"",
+                "\"${configuredApiBaseUrl.orElse("http://10.0.2.2:8001/").get()}\"",
             )
         }
         release {
             isMinifyEnabled = false
+            buildConfigField("boolean", "APP_CHECK_REQUIRED", "true")
             buildConfigField(
                 "String",
                 "API_BASE_URL",
